@@ -14,6 +14,8 @@ pub enum Face {
     Display,
     /// Dancing Script: stands in for `scri11`.
     Script,
+    /// Space Mono: a monospaced face for our own computer-era looks (not an original font).
+    Mono,
 }
 
 /// The writing system the UI is shown in. It picks the family of each [`Face`] so that the text
@@ -66,10 +68,13 @@ impl Face {
             (Script::Cyrillic, Face::Copperplate) => "Cormorant SC",
             (Script::Cyrillic, Face::Display) => "Oswald",
             (Script::Cyrillic, Face::Script) => "Marck Script",
+            // Space Mono has no Cyrillic.
+            (Script::Cyrillic, Face::Mono) => "Libre Franklin",
             (_, Face::Copperplate) => "Cinzel",
             (_, Face::Gothic) => "Libre Franklin",
             (_, Face::Display) => "Anton",
             (_, Face::Script) => "Dancing Script",
+            (_, Face::Mono) => "Space Mono",
         }
     }
 }
@@ -82,12 +87,14 @@ static CORMORANT: &[u8] = include_bytes!("../../../assets/fonts/CormorantSC-subs
 static OSWALD: &[u8] = include_bytes!("../../../assets/fonts/Oswald.ttf");
 static MARCK: &[u8] = include_bytes!("../../../assets/fonts/MarckScript-Regular.ttf");
 static NOTO_SC: &[u8] = include_bytes!("../../../assets/fonts/NotoSansSC-subset.ttf");
+static MONO: &[u8] = include_bytes!("../../../assets/fonts/SpaceMono-Regular.ttf");
+static MONO_BOLD: &[u8] = include_bytes!("../../../assets/fonts/SpaceMono-Bold.ttf");
 
 /// The vendored font files, to load into a font database (no system fonts are used, so the look
 /// does not depend on the machine).
 pub fn font_sources() -> Vec<fontdb::Source> {
     [
-        CINZEL, FRANKLIN, ANTON, SCRIPT, CORMORANT, OSWALD, MARCK, NOTO_SC,
+        CINZEL, FRANKLIN, ANTON, SCRIPT, CORMORANT, OSWALD, MARCK, NOTO_SC, MONO, MONO_BOLD,
     ]
     .into_iter()
     .map(|b| fontdb::Source::Binary(std::sync::Arc::new(b)))

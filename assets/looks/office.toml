@@ -9,7 +9,7 @@
 #   surround     what is around it (desk, monitor bezel)
 #   ink          text on the page; ink_dim for secondary text
 #   frame_text   text on the surround
-#   face         gothic | copperplate | display | script (the vendored faces)
+#   face         gothic | copperplate | display | script | mono (the vendored faces)
 #   effect       none | crt (scanlines over the page)
 
 [[look]]
@@ -92,7 +92,7 @@ surround = "#cfc8b4"
 ink = "#5dff7a"
 ink_dim = "#2fb04a"
 frame_text = "#3e3a30"
-face = "gothic"
+face = "mono"
 effect = "crt"
 
 [[look]]

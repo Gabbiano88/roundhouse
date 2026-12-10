@@ -104,6 +104,7 @@ fn face(s: &str) -> Result<Face, String> {
         "copperplate" => Face::Copperplate,
         "display" => Face::Display,
         "script" => Face::Script,
+        "mono" => Face::Mono,
         _ => return Err(format!("unknown face {s:?}")),
     })
 }
