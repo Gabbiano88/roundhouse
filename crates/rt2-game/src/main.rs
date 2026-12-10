@@ -25,6 +25,7 @@ mod install_detect;
 mod keys;
 mod locales;
 mod logo;
+mod looks;
 mod mp_ui;
 mod notices;
 mod options;
@@ -74,6 +75,10 @@ struct Args {
     /// UI language tag such as pt-BR (default: `language` of config.toml, else the system locale)
     #[arg(long, env = "RRT2_LANG")]
     language: Option<String>,
+    /// Office screens in one of our own looks (`assets/looks/office.toml`, e.g. `terminal`), or
+    /// `eras` for the look of the game year; for this run only
+    #[arg(long, value_name = "LOOK")]
+    look: Option<String>,
     /// Render one frame offscreen to this PNG and exit
     #[arg(long, value_name = "PNG")]
     screenshot: Option<PathBuf>,
@@ -212,6 +217,14 @@ fn main() -> Result<()> {
         Some(p) => Config::load(p)?,
         None => Config::default(),
     };
+    match args.look.as_deref() {
+        None => {}
+        Some("eras") => config.art.mode = looks::ArtMode::Eras,
+        Some(id) => {
+            config.art.mode = looks::ArtMode::Fixed;
+            config.art.fixed = Some(id.to_owned());
+        }
+    }
     if args.language.is_some() {
         config.language.clone_from(&args.language);
     }

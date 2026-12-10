@@ -262,6 +262,8 @@ pub struct Config {
     pub network: Network,
     /// Accessibility options (colorblind palette, independent font scale, sound subtitles).
     pub accessibility: Accessibility,
+    /// Which art the office screens use: the original's, or our own looks by era (`looks.rs`).
+    pub art: crate::looks::ArtSettings,
 }
 
 impl Config {

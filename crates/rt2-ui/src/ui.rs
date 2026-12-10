@@ -407,6 +407,22 @@ impl Ui {
         NodeId(self.nodes.len() - 1)
     }
 
+    /// How many nodes exist; with [`Ui::ids_from`], the nodes a builder added after this count
+    /// (a look restyles one screen's nodes after the screen is built).
+    pub fn node_count(&self) -> usize {
+        self.nodes.len()
+    }
+
+    /// The ids of the nodes added since there were `start` of them, in the order they were added.
+    pub fn ids_from(&self, start: usize) -> impl Iterator<Item = NodeId> + use<> {
+        (start..self.nodes.len()).map(NodeId)
+    }
+
+    /// The parent of a node (`None` for a root).
+    pub fn parent(&self, id: NodeId) -> Option<NodeId> {
+        self.parents.get(id.0).copied().flatten()
+    }
+
     pub fn node(&self, id: NodeId) -> &Node {
         &self.nodes[id.0]
     }

@@ -1,0 +1,123 @@
+# Our own art set: the looks of the office screens (company book, player book, stock, reports) by era.
+# Design: the menus change with the game year, from a quill ledger to a modern dashboard. A look changes
+# colours, faces, the art behind the text and an effect; never the layout or the numbers.
+#
+#   id, name     the look's key (config `art.fixed`) and its name in the options
+#   from, to     game years the look covers in "eras" mode (from <= year < to; absent = open end)
+#   ready        false = not built yet: "eras" mode shows the original art instead
+#   page         the surface the text sits on (paper, screen)
+#   surround     what is around it (desk, monitor bezel)
+#   ink          text on the page; ink_dim for secondary text
+#   frame_text   text on the surround
+#   face         gothic | copperplate | display | script (the vendored faces)
+#   effect       none | crt (scanlines over the page)
+
+[[look]]
+id = "ledger"
+name = "Bound ledger"
+to = 1860
+ready = false
+page = "#efe3c2"
+surround = "#3b2a1a"
+ink = "#2a2418"
+ink_dim = "#6b5d44"
+frame_text = "#efe3c2"
+face = "script"
+effect = "none"
+
+[[look]]
+id = "forms"
+name = "Printed forms"
+from = 1860
+to = 1900
+ready = false
+page = "#f2ead2"
+surround = "#4a3726"
+ink = "#1f2433"
+ink_dim = "#5a5f70"
+frame_text = "#f2ead2"
+face = "copperplate"
+effect = "none"
+
+[[look]]
+id = "typewriter"
+name = "Typewritten sheets"
+from = 1900
+to = 1930
+ready = false
+page = "#f4f0e4"
+surround = "#2f3a30"
+ink = "#202020"
+ink_dim = "#5c5c5c"
+frame_text = "#e8e2cc"
+face = "gothic"
+effect = "none"
+
+[[look]]
+id = "folders"
+name = "Manila folders"
+from = 1930
+to = 1960
+ready = false
+page = "#e6cf96"
+surround = "#5b4a36"
+ink = "#24201a"
+ink_dim = "#5e5340"
+frame_text = "#f0e2bc"
+face = "gothic"
+effect = "none"
+
+[[look]]
+id = "greenbar"
+name = "Green-bar printout"
+from = 1960
+to = 1980
+ready = false
+page = "#f3f6ee"
+surround = "#3d4450"
+ink = "#262a30"
+ink_dim = "#5d6670"
+frame_text = "#e4e8ee"
+face = "gothic"
+effect = "none"
+
+[[look]]
+id = "terminal"
+name = "Green terminal"
+from = 1980
+to = 1990
+ready = true
+page = "#0c1a0e"
+surround = "#cfc8b4"
+ink = "#5dff7a"
+ink_dim = "#2fb04a"
+frame_text = "#3e3a30"
+face = "gothic"
+effect = "crt"
+
+[[look]]
+id = "pc"
+name = "Desktop PC"
+from = 1990
+to = 2005
+ready = false
+page = "#ffffff"
+surround = "#c9c3b0"
+ink = "#101010"
+ink_dim = "#55524a"
+frame_text = "#202020"
+face = "gothic"
+effect = "none"
+
+[[look]]
+id = "dashboard"
+name = "Modern dashboard"
+from = 2005
+ready = false
+page = "#1d232c"
+surround = "#11151a"
+ink = "#e8edf3"
+ink_dim = "#8a97a6"
+frame_text = "#c9d2dc"
+face = "gothic"
+effect = "none"

@@ -48,6 +48,25 @@ impl Icons {
     }
 }
 
+/// Sprites our own looks draw (not the original's art): made in code at start-up.
+#[derive(Clone, Debug, Default)]
+pub struct LookArt {
+    /// One dark line and two clear ones, tiled over a page for the cathode-ray look.
+    pub scanline: Option<SpriteId>,
+}
+
+/// The scanline tile: a 1x3 image whose first row darkens what is under it.
+fn scanline_image() -> SkinImage {
+    let mut rgba = vec![0u8; 3 * 4];
+    rgba[3] = 0x5a;
+    SkinImage {
+        width: 1,
+        height: 3,
+        rgba,
+        bake: 1,
+    }
+}
+
 /// Dialog frames of the original windows (`eagled.win`, `paper.win`, `yearend.win`,
 /// `winlose.win`; `docs/formats/ui.md`), decoded with the UI image decoder. Each is a plain
 /// sprite the dialogs stretch to their size (never 9-sliced: the art has fixed borders).
@@ -78,6 +97,8 @@ pub struct DialogArt {
     pub hiscore_bg: Option<SpriteId>,
     /// A blank `VIDEO_FRAME` sprite the video player fills with decoded frames.
     pub video_frame: Option<SpriteId>,
+    /// Our own sprites for the office looks (`looks.rs`).
+    pub looks: LookArt,
     /// The chrome of the in-game main window (`artwork/mainwin.rs`).
     pub main: mainwin::MainArt,
     /// The purchase windows (`artwork/buywin.rs`).
@@ -284,6 +305,7 @@ pub fn load(assets: &GameAssets) -> Artwork {
         credits_bg: None,
         hiscore_bg: None,
         video_frame: None,
+        looks: LookArt::default(),
         main: mainwin::MainArt::default(),
         buy: buywin::BuyArt::default(),
         camp: campwin::CampModalArt::default(),
@@ -340,6 +362,7 @@ pub fn load(assets: &GameAssets) -> Artwork {
         dialogs.station_view =
             Some(b.reserve(crate::stationview::VIEW_W, crate::stationview::VIEW_H));
     }
+    dialogs.looks.scanline = Some(b.add(scanline_image()));
     let mut skin = b.build(Theme::dark());
     skin.button = buttons.map(|(up, down)| rt2_ui::ButtonSkin {
         up: NineSlice {

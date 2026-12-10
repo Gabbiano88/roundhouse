@@ -1015,7 +1015,11 @@ impl AppState {
                 Some(Content::Page(p)) => Some(p),
                 _ => None,
             };
+            let start = ui.node_count();
             self.build_company_book_art(ui, screen, page);
+            if let Some(look) = self.office_look() {
+                self.restyle_office(ui, start, look);
+            }
             return;
         }
         if let InfoScreen::PlayerDetail(p) = screen
@@ -1025,7 +1029,11 @@ impl AppState {
                 Some(Content::Page(pg)) => Some(pg),
                 _ => None,
             };
+            let start = ui.node_count();
             self.build_player_book_art(ui, p, page);
+            if let Some(look) = self.office_look() {
+                self.restyle_office(ui, start, look);
+            }
             return;
         }
         let first_scroll = match &self.screen {

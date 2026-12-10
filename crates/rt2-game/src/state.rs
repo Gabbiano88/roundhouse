@@ -47,6 +47,7 @@ mod hiscores;
 mod history;
 mod info_ui;
 mod list_art;
+mod looks_ui;
 mod mainwin;
 mod maplabels;
 mod menus;
