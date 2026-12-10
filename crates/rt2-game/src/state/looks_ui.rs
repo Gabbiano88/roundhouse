@@ -73,6 +73,11 @@ impl AppState {
                 Kind::Panel {
                     fill: Fill::Solid(c),
                 } if root => *c = look.surround,
+                // Bands and boxes drawn on the page (the totals' highlight): the look's dim ink,
+                // as see-through as the original's.
+                Kind::Panel {
+                    fill: Fill::Solid(c) | Fill::Overlay(c),
+                } => *c = look.ink_dim.with_alpha(c.3.min(0x50)),
                 Kind::Label { font, color, .. } | Kind::Text { font, color, .. } => {
                     *color = if is_light(*color) {
                         look.frame_text
