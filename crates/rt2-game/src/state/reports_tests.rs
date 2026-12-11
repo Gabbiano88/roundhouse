@@ -455,3 +455,37 @@ fn the_balances_are_sampled_every_game_month_while_the_days_pass() {
     assert!(mine.points.len() >= n1);
     assert!(mine.points.windows(2).all(|w| w[0].t < w[1].t));
 }
+
+#[test]
+fn on_the_monitor_the_reports_sit_on_the_glass_and_their_tabs_still_switch() {
+    let Some(mut s) = state((1920, 1080)) else {
+        return;
+    };
+    s.config.art = crate::looks::ArtSettings {
+        mode: crate::looks::ArtMode::Fixed,
+        fixed: Some("terminal".into()),
+    };
+    s.open_reports(0);
+    // The glass is the bezel's (152, 83, 708, 538) in a 1024 x 768 frame centred and scaled to
+    // the window: 1.40625 at 1920 x 1080, 240 px in from the left.
+    let k = 1080.0 / 768.0;
+    let glass = (240.0 + 152.0 * k, 83.0 * k, 708.0 * k, 538.0 * k);
+    for tab in 0..3 {
+        let (x, y) = center_of(&s, 14010 + tab).expect("a section tab");
+        assert!(
+            x > glass.0 && x < glass.0 + glass.2 && y > glass.1 && y < glass.1 + glass.3,
+            "tab {tab} at ({x}, {y}) is on the glass"
+        );
+    }
+    // The tabs are the screen's own bands now, with hotspots over them.
+    assert!(!s.ui.draw_order().into_iter().any(|(_, id)| matches!(
+        &s.ui.node(id).kind,
+        Kind::Toggle { action, .. } if (14010..14013).contains(action)
+    )));
+    click(&mut s, 14010 + 1);
+    assert_eq!(dlg(&s).tab, 1);
+    click(&mut s, 14010 + 2);
+    assert_eq!(dlg(&s).tab, 2);
+    click(&mut s, 14010);
+    assert_eq!(dlg(&s).tab, 0);
+}

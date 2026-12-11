@@ -21,6 +21,6 @@ pub use render::UiRenderer;
 pub use scale::UiScale;
 pub use skin::{ButtonSkin, NineSlice, Skin, SkinBuilder, SkinImage, SpriteId, Theme};
 pub use ui::{
-    Action, Align, Anchor, Color, Fill, Fit, Input, Key, Kind, Layout, MouseButton, NodeId,
+    Action, Align, Anchor, Color, Fill, Fit, Input, Inset, Key, Kind, Layout, MouseButton, NodeId,
     NodeState, Stack, Ui, UiEvent,
 };

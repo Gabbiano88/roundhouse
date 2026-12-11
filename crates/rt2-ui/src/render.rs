@@ -379,7 +379,7 @@ impl UiRenderer {
                 if job.font.glow {
                     // Two rings of faint copies in the text's own colour, under it: about the
                     // spread of a phosphor's bloom, at the screen's scale.
-                    let k = ui.scale().factor().max(1.0);
+                    let k = (ui.scale().factor() * ui.zoom(NodeId(job.slot.0))).max(1.0);
                     for &(r, n, alpha) in GLOW_RINGS {
                         for i in 0..n {
                             let a = std::f32::consts::TAU * (i as f32 + 0.5) / n as f32;
@@ -587,7 +587,7 @@ impl UiRenderer {
     // ---- quad building --------------------------------------------------------------------
 
     fn build_layers(&self, ui: &Ui) -> Vec<Layer> {
-        let k = ui.scale().factor();
+        let base = ui.scale().factor();
         let theme = self.skin.theme;
         let mut layers: Vec<Layer> = (0..ui.layer_count()).map(|_| Layer::default()).collect();
         let (cx, cy) = ui.cursor();
@@ -595,7 +595,9 @@ impl UiRenderer {
             if !ui.is_shown(id) {
                 continue;
             }
-            let r = ui.rect(id).scaled(k);
+            let r = ui.rect(id).scaled(base);
+            // Line widths, text and row heights follow the node's zoom (an inset's screen).
+            let k = base * ui.zoom(id);
             let st = ui.state(id);
             let layer = &mut layers[li];
             match &ui.node(id).kind {
@@ -772,8 +774,8 @@ impl UiRenderer {
                     for (n, row) in (*scroll..items.len()).take(vis).enumerate() {
                         let rr =
                             Rect::new(r.x + k, r.y + k + n as f32 * rh, r.w - 2.0 * k - sb, rh);
-                        let hovered =
-                            st.hover && Rect::new(rr.x, rr.y, rr.w, rr.h).contains(cx * k, cy * k);
+                        let hovered = st.hover
+                            && Rect::new(rr.x, rr.y, rr.w, rr.h).contains(cx * base, cy * base);
                         if *selected == Some(row) {
                             self.solid(&mut layer.quads, rr, theme.row_selected);
                         } else if hovered {

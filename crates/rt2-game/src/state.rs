@@ -51,6 +51,7 @@ mod looks_ui;
 mod mainwin;
 mod maplabels;
 mod menus;
+mod monitor_ui;
 pub mod mp;
 #[cfg(test)]
 mod mp_tests;

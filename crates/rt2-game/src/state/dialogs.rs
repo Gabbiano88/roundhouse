@@ -1364,6 +1364,14 @@ impl AppState {
         let Some(top) = self.top_dialog().cloned() else {
             return;
         };
+        // The reports and the year-end report go on the monitor in a framed look (`monitor_ui`).
+        if matches!(top, Dialog::YearEnd { .. } | Dialog::Reports(_)) {
+            return self.build_on_monitor(ui, |s, ui| s.build_dialog(ui, top));
+        }
+        self.build_dialog(ui, top);
+    }
+
+    fn build_dialog(&mut self, ui: &mut Ui, top: Dialog) {
         ui.add_root(
             Kind::Panel {
                 fill: Fill::Solid(DIM),

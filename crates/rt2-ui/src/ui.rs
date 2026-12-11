@@ -343,9 +343,26 @@ pub struct NodeState {
     pub focus: bool,
 }
 
+/// A box of the canvas that a screen is built into as if it were the whole window: while it is
+/// open, [`Ui::logical_size`] is the box's size divided by `zoom`, and the roots added are laid
+/// out in that smaller canvas, then scaled by `zoom` and moved onto the box (rectangles, text
+/// and line widths alike). A modern look's extra: a screen shown on a monitor's glass.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Inset {
+    /// Logical rectangle on the real canvas.
+    pub rect: Rect,
+    pub zoom: f32,
+}
+
 pub struct Ui {
     nodes: Vec<Node>,
     roots: Vec<NodeId>,
+    /// The inset each root was added in, if any (parallel to `roots`).
+    root_insets: Vec<Option<Inset>>,
+    /// The inset open now (`begin_inset`).
+    inset: Option<Inset>,
+    /// Each node's zoom: 1 unless laid out in an inset.
+    zooms: Vec<f32>,
     parents: Vec<Option<NodeId>>,
     rects: Vec<Rect>,
     shown: Vec<bool>,
@@ -362,6 +379,9 @@ impl Ui {
         Ui {
             nodes: Vec::new(),
             roots: Vec::new(),
+            root_insets: Vec::new(),
+            inset: None,
+            zooms: Vec::new(),
             parents: Vec::new(),
             rects: Vec::new(),
             shown: Vec::new(),
@@ -383,14 +403,40 @@ impl Ui {
         self.layout(self.viewport);
     }
 
-    /// Logical canvas size at the last layout.
+    /// Lays the tree out again at the last viewport: rectangles for nodes added since.
+    pub fn relayout(&mut self) {
+        self.layout(self.viewport);
+    }
+
+    /// Logical canvas size at the last layout; inside an open inset, the inset's canvas.
     pub fn logical_size(&self) -> (f32, f32) {
-        self.scale.logical_size(self.viewport)
+        match self.inset {
+            Some(i) => (i.rect.w / i.zoom, i.rect.h / i.zoom),
+            None => self.scale.logical_size(self.viewport),
+        }
+    }
+
+    /// Builds the roots added from now on into `inset` (see [`Inset`]), until [`Ui::end_inset`].
+    pub fn begin_inset(&mut self, inset: Inset) {
+        self.inset = Some(Inset {
+            zoom: inset.zoom.max(0.01),
+            ..inset
+        });
+    }
+
+    pub fn end_inset(&mut self) {
+        self.inset = None;
+    }
+
+    /// The zoom a node was laid out at (1 outside insets): its line widths and text scale by it.
+    pub fn zoom(&self, id: NodeId) -> f32 {
+        self.zooms.get(id.0).copied().unwrap_or(1.0)
     }
 
     pub fn add_root(&mut self, kind: Kind, layout: Layout) -> NodeId {
         let id = self.push(kind, layout, None);
         self.roots.push(id);
+        self.root_insets.push(self.inset);
         id
     }
 
@@ -409,6 +455,7 @@ impl Ui {
             children: Vec::new(),
         });
         self.parents.push(parent);
+        self.zooms.push(1.0);
         self.rects.push(Rect::default());
         self.shown.push(false);
         NodeId(self.nodes.len() - 1)
@@ -541,9 +588,28 @@ impl Ui {
         self.viewport = (physical.0.max(1), physical.1.max(1));
         let (w, h) = self.scale.logical_size(self.viewport);
         let canvas = Rect::new(0.0, 0.0, w, h);
-        for root in self.roots.clone() {
-            let r = self.nodes[root.0].layout.place(canvas);
+        for (root, inset) in self.roots.clone().into_iter().zip(self.root_insets.clone()) {
+            let Some(i) = inset else {
+                let r = self.nodes[root.0].layout.place(canvas);
+                self.layout_node(root, r, true);
+                continue;
+            };
+            // Laid out in the inset's own canvas, then scaled and moved onto it.
+            let small = Rect::new(0.0, 0.0, i.rect.w / i.zoom, i.rect.h / i.zoom);
+            let r = self.nodes[root.0].layout.place(small);
             self.layout_node(root, r, true);
+            let mut todo = vec![root];
+            while let Some(id) = todo.pop() {
+                let r = self.rects[id.0];
+                self.rects[id.0] = Rect::new(
+                    i.rect.x + r.x * i.zoom,
+                    i.rect.y + r.y * i.zoom,
+                    r.w * i.zoom,
+                    r.h * i.zoom,
+                );
+                self.zooms[id.0] = i.zoom;
+                todo.extend(self.nodes[id.0].children.iter().copied());
+            }
         }
     }
 
@@ -832,7 +898,7 @@ impl Ui {
     fn visible_rows(&self, id: NodeId) -> usize {
         match &self.nodes[id.0].kind {
             Kind::List { row_h, .. } | Kind::Text { row_h, .. } => {
-                ((self.rects[id.0].h / row_h).floor() as usize).max(1)
+                ((self.rects[id.0].h / (row_h * self.zooms[id.0])).floor() as usize).max(1)
             }
             _ => 0,
         }
@@ -855,6 +921,7 @@ impl Ui {
 
     fn click_list(&mut self, id: NodeId, ev: &mut Vec<UiEvent>) {
         let rect = self.rects[id.0];
+        let zoom = self.zooms[id.0];
         let (cx, cy) = self.cursor;
         if let Kind::List {
             items,
@@ -866,7 +933,7 @@ impl Ui {
         } = &mut self.nodes[id.0].kind
         {
             let _ = cx;
-            let row = *scroll + ((cy - rect.y) / *row_h).floor().max(0.0) as usize;
+            let row = *scroll + ((cy - rect.y) / (*row_h * zoom)).floor().max(0.0) as usize;
             if row < items.len() {
                 if *selected == Some(row) {
                     ev.push(UiEvent::Activated(*action));
@@ -1021,6 +1088,41 @@ mod tests {
         );
         ui.layout((1000, 800));
         (ui, root, [a, b, c])
+    }
+
+    #[test]
+    fn an_inset_lays_a_screen_out_small_and_moves_it_onto_its_box() {
+        let mut ui = Ui::new(UiScale::from_percent(100));
+        ui.layout((1000, 800));
+        let outside = ui.add_root(Kind::Panel { fill: Fill::Panel }, Layout::fill());
+        ui.begin_inset(Inset {
+            rect: Rect::new(100.0, 50.0, 400.0, 300.0),
+            zoom: 0.5,
+        });
+        // Inside, the window looks 800 x 600 (the box over the zoom).
+        assert_eq!(ui.logical_size(), (800.0, 600.0));
+        let screen = ui.add_root(Kind::Panel { fill: Fill::Panel }, Layout::fill());
+        let b = button(
+            &mut ui,
+            screen,
+            "OK",
+            7,
+            Layout::at(Anchor::BottomRight, 200.0, 40.0).offset(-20.0, -20.0),
+        );
+        ui.end_inset();
+        assert_eq!(ui.logical_size(), (1000.0, 800.0));
+        ui.layout((1000, 800));
+        assert_eq!(ui.rect(outside), Rect::new(0.0, 0.0, 1000.0, 800.0));
+        assert_eq!(ui.rect(screen), Rect::new(100.0, 50.0, 400.0, 300.0));
+        // 800 x 600 canvas: the button at (620, 580) 200 x 40 (offsets point inwards from the
+        // anchor), halved and moved onto the box.
+        assert_eq!(ui.rect(b), Rect::new(410.0, 340.0, 100.0, 20.0));
+        assert_eq!((ui.zoom(outside), ui.zoom(b)), (1.0, 0.5));
+        // The mouse finds it where it is drawn.
+        ui.input(Input::CursorMoved { x: 440.0, y: 350.0 });
+        ui.input(Input::MouseDown(MouseButton::Left));
+        let ev = ui.input(Input::MouseUp(MouseButton::Left));
+        assert_eq!(ev, vec![UiEvent::Activated(7)]);
     }
 
     #[test]

@@ -989,11 +989,19 @@ impl AppState {
         }
     }
 
-    /// The open screen: a dimmer, the panel with the tabs, and the content.
+    /// The open screen: a dimmer, the panel with the tabs, and the content. The stock screens go
+    /// on the monitor in a framed look (`monitor_ui`).
     pub(super) fn build_info(&mut self, ui: &mut Ui) {
         let Some(screen) = self.info_screen() else {
             return;
         };
+        if matches!(screen, InfoScreen::Stock) {
+            return self.build_on_monitor(ui, |s, ui| s.build_info_screen(ui, screen));
+        }
+        self.build_info_screen(ui, screen);
+    }
+
+    fn build_info_screen(&mut self, ui: &mut Ui, screen: InfoScreen) {
         if matches!(
             screen,
             InfoScreen::Stations | InfoScreen::Trains | InfoScreen::Players | InfoScreen::Companies
