@@ -642,8 +642,13 @@ impl AppState {
             // A right click on the map (no drag) opens the information box of what is there.
             self.ga.right_press = (!left && self.drag).then_some(self.cursor).flatten();
             if left && self.ui.over_ui() {
-                // sound.md 1.3 id 2: button pressed (ButtonDown, 0x50cc60).
-                self.cues.push(Cue::Event(Event::ButtonDown));
+                // sound.md 1.3 id 2: button pressed (ButtonDown, 0x50cc60); on the monitor
+                // look, a key going down.
+                self.cues.push(if self.monitor_on_screen() {
+                    Cue::KeyClick(true)
+                } else {
+                    Cue::Event(Event::ButtonDown)
+                });
             }
         } else {
             self.drag = false;
@@ -1314,8 +1319,13 @@ impl AppState {
         for e in events {
             match e {
                 UiEvent::Activated(a) => {
-                    // sound.md 1.3 id 1: button released (ButtonUp, 0x50cbd0).
-                    self.cues.push(Cue::Event(Event::ButtonUp));
+                    // sound.md 1.3 id 1: button released (ButtonUp, 0x50cbd0); on the monitor
+                    // look, the key coming back up.
+                    self.cues.push(if self.monitor_on_screen() {
+                        Cue::KeyClick(false)
+                    } else {
+                        Cue::Event(Event::ButtonUp)
+                    });
                     self.activated(a);
                 }
                 UiEvent::Pointer(a, fx, fy) => {

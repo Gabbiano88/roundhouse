@@ -45,6 +45,9 @@ pub enum Cue {
     /// `music_request_category` (`0x4f6130`): [`CAT_MENU`] or [`CAT_GAME`].
     Music(i32),
     Event(Event),
+    /// A key of the 1980s monitor look's keyboard going down (`true`) or coming back up: played
+    /// instead of the original's button sounds while that look's frame is on screen.
+    KeyClick(bool),
     NextTrack,
     /// New volumes and mute state (the options screen, the mute key).
     Settings(AudioSettings),
@@ -151,6 +154,11 @@ impl SoundSystem {
             Cue::NextTrack => {
                 if let Some(Err(e)) = self.audio.as_mut().map(Audio::music_skip) {
                     self.warn("music", &e);
+                }
+            }
+            Cue::KeyClick(press) => {
+                if let Some(a) = &mut self.audio {
+                    let _ = a.play_key_click(press);
                 }
             }
             Cue::Event(ev) => {

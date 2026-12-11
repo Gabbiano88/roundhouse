@@ -63,6 +63,25 @@ impl AppState {
         }
     }
 
+    /// Whether a book in a framed look (the monitor) is on screen now: its buttons click like
+    /// keys.
+    pub(super) fn monitor_on_screen(&self) -> bool {
+        use super::info_ui::InfoScreen as S;
+        let book = &self.dialog_art.book;
+        let shown = match self.info_screen() {
+            Some(
+                S::Finance(_) | S::Overview(_) | S::Income(_) | S::Balance(_) | S::Territories(..),
+            ) => book.compndtl_bg.is_some(),
+            Some(S::PlayerDetail(_)) => book.playrdtl_bg.is_some(),
+            _ => false,
+        };
+        shown
+            && self.dialog_art.looks.monitor.is_some()
+            && self
+                .office_look()
+                .is_some_and(|l| l.frame == Frame::Monitor)
+    }
+
     fn office_roles(&self) -> HashMap<SpriteId, Role> {
         let book = &self.dialog_art.book;
         let mut roles = HashMap::new();

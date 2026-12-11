@@ -13,6 +13,7 @@ pub mod music;
 pub mod rng;
 pub mod sfx;
 pub mod spatial;
+pub mod synth;
 pub mod video;
 
 pub use audio::{Audio, PlayParams};

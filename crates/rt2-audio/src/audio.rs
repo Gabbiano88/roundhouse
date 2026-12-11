@@ -9,6 +9,7 @@ use kira::{
     backend::Backend,
     sound::{
         FromFileError, PlaybackState,
+        static_sound::StaticSoundData,
         streaming::{StreamingSoundData, StreamingSoundHandle},
     },
     track::{TrackBuilder, TrackHandle},
@@ -60,6 +61,8 @@ pub struct Audio<B: Backend = DefaultBackend> {
     started: Instant,
     rng: AudioRng,
     master: u8,
+    /// Key clicks made in code (`synth`): a few presses and releases, each a little different.
+    key_clicks: [Vec<StaticSoundData>; 2],
 }
 
 impl Audio<DefaultBackend> {
@@ -123,6 +126,11 @@ where
             started: Instant::now(),
             rng,
             master: 100,
+            key_clicks: [false, true].map(|press| {
+                (0..4)
+                    .map(|seed| crate::synth::key_click(press, seed))
+                    .collect()
+            }),
         })
     }
 
@@ -156,6 +164,18 @@ where
             handle,
             base_rate: entry.sample_rate,
         })
+    }
+
+    /// Plays a key click (the monitor look's buttons): `press` for the key going down, else its
+    /// release. One of a few variants at a slightly varied speed, so repeats differ.
+    pub fn play_key_click(&mut self, press: bool) -> Option<()> {
+        let set = &self.key_clicks[usize::from(press)];
+        let data = set[self.rng.range(0, set.len() as u32 - 1) as usize].clone();
+        let rate = 0.97 + f64::from(self.rng.range(0, 6)) * 0.01;
+        self.sfx_track
+            .play(data.playback_rate(PlaybackRate(rate)))
+            .ok()
+            .map(|_| ())
     }
 
     /// Plays the sound of a game event with the volume and looping the original used.
