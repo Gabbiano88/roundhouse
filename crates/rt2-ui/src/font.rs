@@ -113,6 +113,9 @@ pub struct FontStyle {
     pub shadow: bool,
     /// CSS-style weight (400 regular, 700 bold) for faces that have one.
     pub weight: u16,
+    /// A soft halo of the text's own colour round the glyphs: a CRT's phosphor glow (a modern
+    /// look's extra; the original has none).
+    pub glow: bool,
 }
 
 impl FontStyle {
@@ -123,7 +126,13 @@ impl FontStyle {
             caps: false,
             shadow: false,
             weight: 400,
+            glow: false,
         }
+    }
+
+    pub const fn with_glow(mut self) -> FontStyle {
+        self.glow = true;
+        self
     }
 
     pub const fn with_shadow(mut self) -> FontStyle {

@@ -47,6 +47,10 @@ struct CachedText {
     used: u64,
 }
 
+/// The glow's rings: radius in logical pixels, copies round the ring, alpha of each copy (a
+/// fraction of the text's own).
+const GLOW_RINGS: &[(f32, u32, f32)] = &[(1.5, 8, 0.045), (3.0, 16, 0.022)];
+
 /// Text to draw this frame (physical pixel geometry).
 struct TextJob {
     slot: (usize, u32),
@@ -372,6 +376,30 @@ impl UiRenderer {
                     bottom: job.clip.bottom().ceil() as i32,
                 };
                 let c = job.color;
+                if job.font.glow {
+                    // Two rings of faint copies in the text's own colour, under it: about the
+                    // spread of a phosphor's bloom, at the screen's scale.
+                    let k = ui.scale().factor().max(1.0);
+                    for &(r, n, alpha) in GLOW_RINGS {
+                        for i in 0..n {
+                            let a = std::f32::consts::TAU * (i as f32 + 0.5) / n as f32;
+                            areas.push(TextArea {
+                                buffer: &cached.buffer,
+                                left: job.rect.x.round() + r * k * a.cos(),
+                                top: top + r * k * a.sin(),
+                                scale: 1.0,
+                                bounds,
+                                default_color: GColor::rgba(
+                                    c.0,
+                                    c.1,
+                                    c.2,
+                                    (alpha * c.3 as f32) as u8,
+                                ),
+                                custom_glyphs: &[],
+                            });
+                        }
+                    }
+                }
                 if job.shadow {
                     let d = (self.shadow_offset(ui)).max(1.0);
                     let s = self.skin.theme.shadow;

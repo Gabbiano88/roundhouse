@@ -173,13 +173,12 @@ impl AppState {
                     fill: Fill::Solid(c) | Fill::Overlay(c),
                 } => *c = look.ink_dim.with_alpha(c.3.min(0x50)),
                 Kind::Label { font, color, .. } | Kind::Text { font, color, .. } => {
-                    *color = if is_light(*color) {
-                        look.frame_text
-                    } else {
-                        look.ink
-                    };
+                    let light = is_light(*color);
+                    *color = if light { look.frame_text } else { look.ink };
                     font.face = look.face;
                     font.shadow = false;
+                    // The screen's text glows on a CRT; text printed on the case does not.
+                    font.glow = look.effect == Effect::Crt && !light;
                 }
                 Kind::Button { font, .. }
                 | Kind::Toggle { font, .. }
@@ -366,6 +365,7 @@ fn header_line(ui: &mut Ui, page: NodeId, title: &[NodeId], look: &Look) {
             size: 12.0 * s,
             weight: 700,
             shadow: false,
+            glow: look.effect == Effect::Crt,
             ..font
         };
         ui.add(
