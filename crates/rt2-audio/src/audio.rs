@@ -61,7 +61,7 @@ pub struct Audio<B: Backend = DefaultBackend> {
     started: Instant,
     rng: AudioRng,
     master: u8,
-    /// Key clicks made in code (`synth`): a few presses and releases, each a little different.
+    /// The monitor look's key clicks (`keyclick`): releases, then presses.
     key_clicks: [Vec<StaticSoundData>; 2],
 }
 
@@ -126,11 +126,7 @@ where
             started: Instant::now(),
             rng,
             master: 100,
-            key_clicks: [false, true].map(|press| {
-                (0..4)
-                    .map(|seed| crate::synth::key_click(press, seed))
-                    .collect()
-            }),
+            key_clicks: [false, true].map(crate::keyclick::key_clicks),
         })
     }
 
