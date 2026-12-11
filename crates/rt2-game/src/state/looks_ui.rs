@@ -9,7 +9,7 @@
 //! behind the page, push-button plates under the book's buttons (the buttons themselves become
 //! hotspots with a printed label over the plate), label-maker tape under the title, and the curved
 //! glass over the page. The buttons stay where the screen put them; the company logo moves to
-//! the bezel's bottom left, under the glass, where monitors wore their badge.
+//! the bezel's bottom left, under the glass, onto the round white sticker the plate has there.
 
 use std::collections::HashMap;
 
@@ -25,9 +25,6 @@ const PRINT_OFF: Color = Color::rgb(0x6a, 0x60, 0x52);
 /// Label-maker tape and its raised letters.
 const TAPE: Color = Color::rgb(0x16, 0x1d, 0x3c);
 const TAPE_TEXT: Color = Color::rgb(0xec, 0xea, 0xe2);
-/// The bezel's plastic where the company logo is printed, washed over the logo so it reads as
-/// paint on the plastic rather than a picture stuck on.
-const PAINT_WASH: Color = Color(0xc8, 0xb2, 0x9e, 0x2c);
 /// Space Mono's advance, in ems.
 const MONO_ADVANCE: f32 = 0.612;
 
@@ -181,32 +178,26 @@ impl AppState {
             }
             // The desk's own labels above the glass (the company and its chairman) go on tape.
             let glass_top = pages.first().map(|&p| ui.node(p).layout.dy);
-            // A picture beside the glass, left of it (the company logo), is printed on the bezel
-            // at its bottom left, under the glass, as a badge; the bottom bar's icons, below the
-            // glass, are left alone.
+            // A picture beside the glass, left of it (the company logo), goes on the sticker at
+            // the bezel's bottom left, under the glass; the bottom bar's icons, below the glass,
+            // are left alone.
             let glass = pages.first().map(|&p| ui.node(p).layout);
             for id in pictures {
                 let l = ui.node(id).layout;
                 let Some(g) = glass else { break };
                 if l.dx + l.w <= g.dx + 1.0 && l.dy >= g.dy && l.dy + l.h <= g.dy + g.h {
-                    // The glass is 708 layout pixels wide: its scale places the badge at
-                    // (172, 643) in the layout, just under the glass's left end.
+                    // The glass is 708 layout pixels wide: its scale places the sticker's centre
+                    // at (218, 676.5) in the layout; the logo is shrunk to sit inside its circle.
                     let s = g.w / 708.0;
+                    let (w, h) = (l.w * 0.72, l.h * 0.72);
                     let badge = Layout {
-                        dx: g.dx + 20.0 * s,
-                        dy: g.dy + 560.0 * s,
+                        dx: g.dx + 66.0 * s - w / 2.0,
+                        dy: g.dy + 593.5 * s - h / 2.0,
+                        w,
+                        h,
                         ..l
                     };
                     ui.node_mut(id).layout = badge;
-                    if let Some(parent) = ui.parent(id) {
-                        ui.add(
-                            parent,
-                            Kind::Panel {
-                                fill: Fill::Overlay(PAINT_WASH),
-                            },
-                            badge,
-                        );
-                    }
                 }
             }
             for id in desk_labels {
