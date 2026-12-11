@@ -26,7 +26,7 @@ const TAPE: Color = Color::rgb(0x16, 0x1d, 0x3c);
 const TAPE_TEXT: Color = Color::rgb(0xec, 0xea, 0xe2);
 /// The bezel's plastic where the company logo is printed, washed over the logo so it reads as
 /// paint on the plastic rather than a picture stuck on.
-const PAINT_WASH: Color = Color(0xc8, 0xb2, 0x9e, 0x48);
+const PAINT_WASH: Color = Color(0xc8, 0xb2, 0x9e, 0x2c);
 /// Space Mono's advance, in ems.
 const MONO_ADVANCE: f32 = 0.612;
 
