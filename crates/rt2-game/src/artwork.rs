@@ -53,6 +53,101 @@ impl Icons {
 pub struct LookArt {
     /// One dark line and two clear ones, tiled over a page for the cathode-ray look.
     pub scanline: Option<SpriteId>,
+    /// The 1980s monitor frame (`assets/looks/terminal/`, rendered by `tools/art/office_concept.py`
+    /// in the research repo).
+    pub monitor: Option<MonitorArt>,
+}
+
+/// The monitor frame's sprites, all at twice the 1024 x 768 layout.
+#[derive(Clone, Copy, Debug)]
+pub struct MonitorArt {
+    /// The bezel for the desk area of the book (1024 x 728 in the layout).
+    pub plate: SpriteId,
+    /// A section tab's push button, out and pressed in with its light on (110 x 22).
+    pub tab: [SpriteId; 2],
+    /// An action's push button, out and pressed in (161 x 25).
+    pub button: [SpriteId; 2],
+    /// Laid over the page: the glass's rounded corners, its darker edges and a soft reflection,
+    /// so the flat page reads as a curved tube.
+    pub glass: SpriteId,
+}
+
+static MONITOR_PLATE: &[u8] = include_bytes!("../../../assets/looks/terminal/plate.png");
+static MONITOR_TAB_UP: &[u8] = include_bytes!("../../../assets/looks/terminal/tab_up.png");
+static MONITOR_TAB_DOWN: &[u8] = include_bytes!("../../../assets/looks/terminal/tab_down.png");
+static MONITOR_BUTTON_UP: &[u8] = include_bytes!("../../../assets/looks/terminal/button_up.png");
+static MONITOR_BUTTON_DOWN: &[u8] =
+    include_bytes!("../../../assets/looks/terminal/button_down.png");
+
+/// Decodes an 8-bit RGB or RGBA PNG of ours into a sprite image `bake` times the layout size.
+fn png_image(bytes: &[u8], bake: u32) -> Option<SkinImage> {
+    let mut dec = png::Decoder::new(std::io::Cursor::new(bytes));
+    dec.set_transformations(png::Transformations::EXPAND);
+    let mut reader = dec.read_info().ok()?;
+    let mut buf = vec![0; reader.output_buffer_size()];
+    let info = reader.next_frame(&mut buf).ok()?;
+    if info.bit_depth != png::BitDepth::Eight {
+        return None;
+    }
+    let px = &buf[..info.buffer_size()];
+    let rgba = match info.color_type {
+        png::ColorType::Rgba => px.to_vec(),
+        png::ColorType::Rgb => px
+            .chunks_exact(3)
+            .flat_map(|c| [c[0], c[1], c[2], 0xff])
+            .collect(),
+        _ => return None,
+    };
+    Some(SkinImage {
+        width: info.width,
+        height: info.height,
+        rgba,
+        bake,
+    })
+}
+
+/// The curved-glass overlay for a page, at half the page's 708 x 538: outside the rounded
+/// corners the glass well's colour, inside a darkening towards the edges and a faint reflection
+/// at the top left.
+fn glass_image() -> SkinImage {
+    let (w, h) = (354u32, 269u32);
+    let radius = 11.0f32;
+    let mut rgba = Vec::with_capacity((w * h * 4) as usize);
+    for y in 0..h {
+        for x in 0..w {
+            let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
+            // Distance outside the rounded rectangle's corner arcs.
+            let cx = (px.min(w as f32 - px) - radius).min(0.0);
+            let cy = (py.min(h as f32 - py) - radius).min(0.0);
+            let out = (cx * cx + cy * cy).sqrt() - radius;
+            if out > 0.0 {
+                // The well; its first pixel is the anti-aliased rim.
+                let a = (out * 2.0).clamp(0.0, 1.0);
+                rgba.extend([0x44, 0x37, 0x2f, (a * 255.0) as u8]);
+                continue;
+            }
+            let u = px / w as f32 * 2.0 - 1.0;
+            let v = py / h as f32 * 2.0 - 1.0;
+            let r = (u.powi(6) + v.powi(6)).powf(1.0 / 6.0);
+            let dark = ((r - 0.72) / 0.28).clamp(0.0, 1.0).powi(2) * 0.55;
+            let hx = (u + 0.45) / 0.6;
+            let hy = (v + 0.6) / 0.32;
+            let shine = (1.0 - hx * hx - hy * hy).max(0.0).powi(2) * 0.09;
+            let a = shine + dark * (1.0 - shine);
+            let c = if a > 0.0 {
+                (255.0 * shine / a) as u8
+            } else {
+                0
+            };
+            rgba.extend([c, c, c, (a * 255.0) as u8]);
+        }
+    }
+    SkinImage {
+        width: w,
+        height: h,
+        rgba,
+        bake: 1,
+    }
 }
 
 /// The scanline tile: a 1x3 image whose first row darkens what is under it.
@@ -363,6 +458,29 @@ pub fn load(assets: &GameAssets) -> Artwork {
             Some(b.reserve(crate::stationview::VIEW_W, crate::stationview::VIEW_H));
     }
     dialogs.looks.scanline = Some(b.add(scanline_image()));
+    let monitor = [
+        MONITOR_PLATE,
+        MONITOR_TAB_UP,
+        MONITOR_TAB_DOWN,
+        MONITOR_BUTTON_UP,
+        MONITOR_BUTTON_DOWN,
+    ]
+    .map(|bytes| png_image(bytes, 2));
+    if let [
+        Some(plate),
+        Some(tab_up),
+        Some(tab_down),
+        Some(button_up),
+        Some(button_down),
+    ] = monitor
+    {
+        dialogs.looks.monitor = Some(MonitorArt {
+            plate: b.add(plate),
+            tab: [b.add(tab_up), b.add(tab_down)],
+            button: [b.add(button_up), b.add(button_down)],
+            glass: b.add(glass_image()),
+        });
+    }
     let mut skin = b.build(Theme::dark());
     skin.button = buttons.map(|(up, down)| rt2_ui::ButtonSkin {
         up: NineSlice {

@@ -11,6 +11,7 @@
 #   frame_text   text on the surround
 #   face         gothic | copperplate | display | script | mono (the vendored faces)
 #   effect       none | crt (scanlines over the page)
+#   frame        none | monitor (optional; the art the page sits in, `assets/looks/<id>/`)
 
 [[look]]
 id = "ledger"
@@ -88,12 +89,13 @@ from = 1980
 to = 1990
 ready = true
 page = "#0c1a0e"
-surround = "#cfc8b4"
+surround = "#bfa591"
 ink = "#5dff7a"
 ink_dim = "#2fb04a"
 frame_text = "#3e3a30"
 face = "mono"
 effect = "crt"
+frame = "monitor"
 
 [[look]]
 id = "pc"

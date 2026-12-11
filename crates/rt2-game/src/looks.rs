@@ -44,6 +44,19 @@ pub enum Effect {
     Crt,
 }
 
+/// What the page sits in.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Frame {
+    /// The original's desk art, recoloured to the surround.
+    #[default]
+    None,
+    /// A beige 1980s monitor (`assets/looks/terminal/`): the page is the glass, curved at the
+    /// edges; the section tabs and the actions are push buttons on the bezel; the title is on
+    /// label-maker tape.
+    Monitor,
+}
+
 /// One look of the office screens.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Look {
@@ -59,6 +72,7 @@ pub struct Look {
     pub frame_text: Color,
     pub face: Face,
     pub effect: Effect,
+    pub frame: Frame,
 }
 
 impl Look {
@@ -87,10 +101,14 @@ struct LookDef {
     frame_text: String,
     face: String,
     effect: Effect,
+    #[serde(default)]
+    frame: Frame,
 }
 
 fn hex(s: &str) -> Result<Color, String> {
-    let h = s.strip_prefix('#').ok_or_else(|| format!("colour {s:?} needs a #"))?;
+    let h = s
+        .strip_prefix('#')
+        .ok_or_else(|| format!("colour {s:?} needs a #"))?;
     if h.len() != 6 {
         return Err(format!("colour {s:?} is not #rrggbb"));
     }
@@ -128,6 +146,7 @@ pub fn parse(text: &str) -> Result<Vec<Look>, String> {
                 to: d.to,
                 ready: d.ready,
                 effect: d.effect,
+                frame: d.frame,
             })
         })
         .collect()
@@ -168,12 +187,22 @@ mod tests {
         let mut art = ArtSettings::default();
         assert_eq!(office_look(looks, &art, 1985), None);
         art.mode = ArtMode::Eras;
-        assert_eq!(office_look(looks, &art, 1985).map(|l| l.id.as_str()), Some("terminal"));
+        assert_eq!(
+            office_look(looks, &art, 1985).map(|l| l.id.as_str()),
+            Some("terminal")
+        );
+        assert_eq!(
+            office_look(looks, &art, 1985).map(|l| l.frame),
+            Some(Frame::Monitor)
+        );
         // Not built yet: the original art.
         assert_eq!(office_look(looks, &art, 1850), None);
         art.mode = ArtMode::Fixed;
         art.fixed = Some("terminal".into());
-        assert_eq!(office_look(looks, &art, 1850).map(|l| l.id.as_str()), Some("terminal"));
+        assert_eq!(
+            office_look(looks, &art, 1850).map(|l| l.id.as_str()),
+            Some("terminal")
+        );
         art.fixed = Some("nonsense".into());
         assert_eq!(office_look(looks, &art, 1850), None);
     }
@@ -188,6 +217,15 @@ mod tests {
         };
         assert!(parse(&base("face='gothic'")).is_ok());
         assert!(parse(&base("face='comic'")).is_err());
-        assert!(parse(&base("face='gothic'").replace("'#000000'\nsurround", "'000000'\nsurround")).is_err());
+        assert_eq!(parse(&base("face='gothic'")).unwrap()[0].frame, Frame::None);
+        assert_eq!(
+            parse(&base("face='gothic'\nframe='monitor'")).unwrap()[0].frame,
+            Frame::Monitor
+        );
+        assert!(parse(&base("face='gothic'\nframe='easel'")).is_err());
+        assert!(
+            parse(&base("face='gothic'").replace("'#000000'\nsurround", "'000000'\nsurround"))
+                .is_err()
+        );
     }
 }

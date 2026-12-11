@@ -4,13 +4,28 @@
 //! the desk and page art become the look's surround and page, text takes the look's face and
 //! colours, and the look's effect is laid over each page. Positions and texts stay as built, so a
 //! look can never change what a screen says or where it says it.
+//!
+//! A look with a frame (`Frame::Monitor`) also swaps the desk for its own art: the bezel plate
+//! behind the page, push-button plates under the book's buttons (the buttons themselves become
+//! hotspots with a printed label over the plate), label-maker tape under the title, and the curved
+//! glass over the page. The buttons stay where the screen put them.
 
 use std::collections::HashMap;
 
-use rt2_ui::{Color, Fill, Fit, Kind, NodeId, SpriteId, Ui};
+use rt2_ui::{Align, Color, Fill, Fit, Kind, Layout, NodeId, SpriteId, Ui};
 
 use super::AppState;
-use crate::looks::{self, Effect, Look};
+use crate::artwork::MonitorArt;
+use crate::looks::{self, Effect, Frame, Look};
+
+/// Print on the bezel's push buttons, and greyed for a button that does nothing now.
+const PRINT: Color = Color::rgb(0x1c, 0x17, 0x10);
+const PRINT_OFF: Color = Color::rgb(0x6a, 0x60, 0x52);
+/// Label-maker tape and its raised letters.
+const TAPE: Color = Color::rgb(0x16, 0x1d, 0x3c);
+const TAPE_TEXT: Color = Color::rgb(0xec, 0xea, 0xe2);
+/// Space Mono's advance, in ems.
+const MONO_ADVANCE: f32 = 0.612;
 
 /// What a piece of the original's art is, for the looks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,13 +63,50 @@ impl AppState {
     /// Restyles the nodes added since there were `start` of them with `look`.
     pub(super) fn restyle_office(&self, ui: &mut Ui, start: usize, look: &Look) {
         let roles = self.office_roles();
+        let monitor = match look.frame {
+            Frame::Monitor => self.dialog_art.looks.monitor,
+            Frame::None => None,
+        };
         let ids: Vec<NodeId> = ui.ids_from(start).collect();
+        // The book draws each of its buttons as a plate (a solid panel) with the button over it,
+        // the same size: with a frame, those pairs become our push buttons.
+        let mut faces = Vec::new();
+        if monitor.is_some() {
+            for pair in ids.windows(2) {
+                let (plate, button) = (ui.node(pair[0]), ui.node(pair[1]));
+                if ui.parent(pair[0]).is_some()
+                    && matches!(
+                        plate.kind,
+                        Kind::Panel {
+                            fill: Fill::Solid(_)
+                        }
+                    )
+                    && matches!(button.kind, Kind::Button { .. } | Kind::Toggle { .. })
+                    && plate.layout == button.layout
+                {
+                    faces.push((pair[0], pair[1]));
+                }
+            }
+        }
         let mut pages = Vec::new();
+        let mut desk_labels = Vec::new();
         for &id in &ids {
+            if faces.iter().any(|&(p, b)| p == id || b == id) {
+                continue;
+            }
             let root = ui.parent(id).is_none();
             let node = ui.node_mut(id);
+            if matches!(&node.kind, Kind::Label { color, .. } if is_light(*color)) {
+                desk_labels.push(id);
+            }
             match &mut node.kind {
                 Kind::Image { sprite, .. } => match roles.get(sprite) {
+                    Some(Role::Surround) if let Some(m) = monitor => {
+                        node.kind = Kind::Image {
+                            sprite: m.plate,
+                            fit: Fit::Stretch,
+                        }
+                    }
                     // Overlay fills are solid at full alpha and, like the images they replace,
                     // leave the mouse to the hotspots over them.
                     Some(Role::Surround) => {
@@ -94,10 +146,25 @@ impl AppState {
                 _ => {}
             }
         }
+        if let Some(m) = monitor {
+            for &(plate, button) in &faces {
+                push_button(ui, &m, plate, button, look);
+            }
+            // The desk's own labels above the glass (the company and its chairman) go on tape.
+            let glass_top = pages.first().map(|&p| ui.node(p).layout.dy);
+            for id in desk_labels {
+                if glass_top.is_some_and(|top| {
+                    let l = ui.node(id).layout;
+                    l.dy + l.h <= top + 1.0
+                }) {
+                    tape_label(ui, id);
+                }
+            }
+        }
         if look.effect == Effect::Crt
             && let Some(lines) = self.dialog_art.looks.scanline
         {
-            for page in pages {
+            for &page in &pages {
                 let layout = ui.node(page).layout;
                 if let Some(parent) = ui.parent(page) {
                     ui.add(
@@ -111,5 +178,135 @@ impl AppState {
                 }
             }
         }
+        if let Some(m) = monitor {
+            for &page in &pages {
+                let layout = ui.node(page).layout;
+                if let Some(parent) = ui.parent(page) {
+                    ui.add(
+                        parent,
+                        Kind::Image {
+                            sprite: m.glass,
+                            fit: Fit::Stretch,
+                        },
+                        layout,
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// Turns a book button and the plate under it into a bezel push button: the plate takes our
+/// art (pressed in, light on, for the section shown), the button becomes a hotspot (same action,
+/// so clicks and keys work as before) and its text is printed on the plate, clear of the light.
+fn push_button(ui: &mut Ui, art: &MonitorArt, plate: NodeId, button: NodeId, look: &Look) {
+    let (text, mut font, action, enabled, on) = match &ui.node(button).kind {
+        Kind::Button {
+            text,
+            font,
+            action,
+            enabled,
+            ..
+        } => (text.clone(), *font, *action, *enabled, false),
+        Kind::Toggle {
+            text,
+            font,
+            action,
+            enabled,
+            on,
+        } => (text.clone(), *font, *action, *enabled, *on),
+        _ => return,
+    };
+    let layout = ui.node(button).layout;
+    // The tabs are short and squat, the actions long: each has its own plate.
+    let set = if layout.w / layout.h < 5.6 {
+        art.tab
+    } else {
+        art.button
+    };
+    ui.node_mut(plate).kind = Kind::Image {
+        sprite: set[usize::from(on)],
+        fit: Fit::Stretch,
+    };
+    ui.node_mut(button).kind = Kind::Hotspot {
+        action,
+        on: false,
+        enabled,
+    };
+    font.face = look.face;
+    font.shadow = false;
+    // The light sits in the first fifth of the height from the left; the print starts after it.
+    let inset = layout.h * 0.75;
+    let Some(parent) = ui.parent(button) else {
+        return;
+    };
+    ui.add(
+        parent,
+        Kind::Label {
+            text,
+            font,
+            color: if enabled { PRINT } else { PRINT_OFF },
+            align: Align::Center,
+            wrap: false,
+        },
+        Layout {
+            dx: layout.dx + inset,
+            w: layout.w - inset - layout.h * 0.2,
+            ..layout
+        },
+    );
+}
+
+/// Puts a label on a strip of label-maker tape cut to its text: a new tape panel and a copy of
+/// the label over it; the original label is emptied.
+fn tape_label(ui: &mut Ui, id: NodeId) {
+    let Kind::Label {
+        text, font, align, ..
+    } = ui.node(id).kind.clone()
+    else {
+        return;
+    };
+    if text.trim().is_empty() {
+        return;
+    }
+    let Some(parent) = ui.parent(id) else {
+        return;
+    };
+    let l = ui.node(id).layout;
+    let pad = font.size * 0.5;
+    let width = (text.chars().count() as f32 * font.size * MONO_ADVANCE + 2.0 * pad).min(l.w);
+    let height = (font.size * 1.45).min(l.h);
+    let x = match align {
+        Align::Right => l.dx + l.w - width,
+        Align::Center => l.dx + (l.w - width) / 2.0,
+        _ => l.dx,
+    };
+    let strip = Layout {
+        dx: x,
+        dy: l.dy + (l.h - height) / 2.0,
+        w: width,
+        h: height,
+        ..l
+    };
+    ui.add(
+        parent,
+        Kind::Panel {
+            fill: Fill::Overlay(TAPE),
+        },
+        strip,
+    );
+    ui.add(
+        parent,
+        Kind::Label {
+            text: text.to_uppercase(),
+            font,
+            color: TAPE_TEXT,
+            align: Align::Center,
+            wrap: false,
+        },
+        strip,
+    );
+    if let Kind::Label { text, .. } = &mut ui.node_mut(id).kind {
+        text.clear();
     }
 }
