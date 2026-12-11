@@ -71,6 +71,23 @@ pub struct PcArt {
     pub backdrop: SpriteId,
     /// Laid over the glass: a flatter tube's faint edges and reflection.
     pub glass: SpriteId,
+    /// The cigarette's smoke rising past the monitor's left side.
+    pub smoke: Option<Smoke>,
+}
+
+/// How many frames a loop of office smoke has.
+pub const SMOKE_FRAMES: usize = 48;
+
+/// Smoke rising over an office backdrop, played on a loop: the frames that
+/// `tools/art/smoke_strip.py` packs side by side into `assets/looks/<id>/smoke.png`, each at half
+/// the backdrop's pixels; a text chunk `rt2-smoke` gives "x y w h frames fps".
+#[derive(Clone, Copy, Debug)]
+pub struct Smoke {
+    pub frames: [SpriteId; SMOKE_FRAMES],
+    /// Where the frames go over the backdrop, in its 1792 x 1008 pixels: x, y, width, height.
+    pub rect: (f32, f32, f32, f32),
+    /// Frames per second.
+    pub fps: f32,
 }
 
 /// The monitor frame's sprites, all at twice the 1024 x 768 layout.
@@ -88,6 +105,8 @@ pub struct MonitorArt {
     /// Laid over the page: the glass's rounded corners, its darker edges and a soft reflection,
     /// so the flat page reads as a curved tube.
     pub glass: SpriteId,
+    /// The cigar's smoke rising past the monitor's right side.
+    pub smoke: Option<Smoke>,
 }
 
 static MONITOR_PLATE: &[u8] = include_bytes!("../../../assets/looks/terminal/plate.png");
@@ -99,6 +118,8 @@ static MONITOR_BUTTON_DOWN: &[u8] =
     include_bytes!("../../../assets/looks/terminal/button_down.png");
 static PC_PLATE: &[u8] = include_bytes!("../../../assets/looks/pc/plate.png");
 static PC_BACKDROP: &[u8] = include_bytes!("../../../assets/looks/pc/backdrop.png");
+static MONITOR_SMOKE: &[u8] = include_bytes!("../../../assets/looks/terminal/smoke.png");
+static PC_SMOKE: &[u8] = include_bytes!("../../../assets/looks/pc/smoke.png");
 static NEWS_PHOTOS: [(&str, &[u8]); 2] = [
     (
         "terminal",
@@ -133,6 +154,51 @@ fn png_image(bytes: &[u8], bake: u32) -> Option<SkinImage> {
         height: info.height,
         rgba,
         bake,
+    })
+}
+
+/// The smoke loop in `bytes` (a strip of [`SMOKE_FRAMES`] frames with its `rt2-smoke` chunk), its
+/// frames added to `b`; None if the strip is not one.
+fn smoke_loop(bytes: &[u8], b: &mut SkinBuilder) -> Option<Smoke> {
+    let dec = png::Decoder::new(std::io::Cursor::new(bytes));
+    let reader = dec.read_info().ok()?;
+    let chunk = reader
+        .info()
+        .uncompressed_latin1_text
+        .iter()
+        .find(|t| t.keyword == "rt2-smoke")?;
+    let v: Vec<f32> = chunk
+        .text
+        .split_whitespace()
+        .filter_map(|t| t.parse().ok())
+        .collect();
+    let [x, y, w, h, n, fps] = v[..] else {
+        return None;
+    };
+    let strip = png_image(bytes, 1)?;
+    if n as usize != SMOKE_FRAMES || !(strip.width as usize).is_multiple_of(SMOKE_FRAMES) || fps <= 0.0 {
+        return None;
+    }
+    let fw = strip.width / SMOKE_FRAMES as u32;
+    let frames = std::array::from_fn(|k| {
+        let x0 = k as u32 * fw;
+        let rgba = (0..strip.height)
+            .flat_map(|row| {
+                let at = ((row * strip.width + x0) * 4) as usize;
+                strip.rgba[at..at + (fw * 4) as usize].iter().copied()
+            })
+            .collect();
+        b.add(SkinImage {
+            width: fw,
+            height: strip.height,
+            rgba,
+            bake: 1,
+        })
+    });
+    Some(Smoke {
+        frames,
+        rect: (x, y, w, h),
+        fps,
     })
 }
 
@@ -522,6 +588,7 @@ pub fn load(assets: &GameAssets) -> Artwork {
             tab: [b.add(tab_up), b.add(tab_down)],
             button: [b.add(button_up), b.add(button_down)],
             glass: b.add(glass_image()),
+            smoke: smoke_loop(MONITOR_SMOKE, &mut b),
         });
     }
     for (id, bytes) in NEWS_PHOTOS {
@@ -534,6 +601,7 @@ pub fn load(assets: &GameAssets) -> Artwork {
             plate: b.add(plate),
             backdrop: b.add(backdrop),
             glass: b.add(pc_glass_image()),
+            smoke: smoke_loop(PC_SMOKE, &mut b),
         });
     }
     let mut skin = b.build(Theme::dark());

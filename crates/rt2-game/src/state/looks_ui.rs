@@ -16,7 +16,7 @@ use std::collections::HashMap;
 use rt2_ui::{Align, Anchor, Color, Fill, Fit, Kind, Layout, NodeId, SpriteId, Ui};
 
 use super::AppState;
-use crate::artwork::MonitorArt;
+use crate::artwork::{MonitorArt, SMOKE_FRAMES, Smoke};
 use crate::looks::{self, Effect, Frame, Look};
 
 /// Print on the bezel's push buttons, and greyed for a button that does nothing now.
@@ -53,13 +53,44 @@ impl AppState {
             && look.frame == Frame::Monitor
             && let Some(m) = self.dialog_art.looks.monitor
         {
-            ui.add_root(
+            self.office_room(ui, m.backdrop, m.smoke, s);
+        }
+    }
+
+    /// The office around a monitor (`backdrop`, 1792 x 1008 at layout scale `s`, centred on the
+    /// window), with its smoke on the frame of the moment; `smoke_tick` plays it on.
+    pub(super) fn office_room(&self, ui: &mut Ui, backdrop: SpriteId, smoke: Option<Smoke>, s: f32) {
+        let room = ui.add_root(
+            Kind::Image {
+                sprite: backdrop,
+                fit: Fit::Stretch,
+            },
+            Layout::at(Anchor::Center, 1792.0 * s, 1008.0 * s),
+        );
+        if let Some(smoke) = smoke {
+            let (x, y, w, h) = smoke.rect;
+            let id = ui.add(
+                room,
                 Kind::Image {
-                    sprite: m.backdrop,
+                    sprite: smoke.frames[self.smoke_frame(&smoke)],
                     fit: Fit::Stretch,
                 },
-                Layout::at(Anchor::Center, 1792.0 * s, 1008.0 * s),
+                Layout::at(Anchor::TopLeft, w * s, h * s).offset(x * s, y * s),
             );
+            self.smoke_node.set(Some((id, smoke)));
+        }
+    }
+
+    /// The frame of `smoke`'s loop now, by the wall clock.
+    fn smoke_frame(&self, smoke: &Smoke) -> usize {
+        (self.clock_ms as f64 * f64::from(smoke.fps) / 1000.0) as usize % SMOKE_FRAMES
+    }
+
+    /// Moves the office smoke on screen, if any, to the frame of the moment.
+    pub(super) fn smoke_tick(&mut self) {
+        if let Some((id, smoke)) = self.smoke_node.get() {
+            let frame = smoke.frames[self.smoke_frame(&smoke)];
+            self.ui.set_sprite(id, frame);
         }
     }
 

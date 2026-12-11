@@ -13,6 +13,7 @@ use super::dialogs::{A_DLG_CLOSE, Dialog};
 use super::info_ui::InfoScreen;
 use super::reports_ui::*;
 use super::*;
+use crate::artwork::SMOKE_FRAMES;
 use crate::reports::{self, METRICS, Metric};
 
 fn state(viewport: (u32, u32)) -> Option<AppState> {
@@ -572,4 +573,40 @@ fn the_newspaper_tells_of_a_new_office_look_once_and_a_click_closes_it() {
     );
     click(&mut s, A_DLG_CLOSE);
     assert!(s.top_dialog().is_none());
+}
+
+#[test]
+fn smoke_rises_beside_the_office_monitor_and_plays_on_a_loop() {
+    let Some(mut s) = state((1920, 1080)) else {
+        return;
+    };
+    // None with the original art.
+    s.open_info(InfoScreen::Finance(0));
+    assert!(s.smoke_node.get().is_none());
+    s.close_info();
+    for look in ["terminal", "pc"] {
+        s.config.art = crate::looks::ArtSettings {
+            mode: crate::looks::ArtMode::Fixed,
+            fixed: Some(look.into()),
+        };
+        s.open_info(InfoScreen::Finance(0));
+        let (id, smoke) = s.smoke_node.get().expect("smoke over the office");
+        let sprite = |s: &AppState| match s.ui.node(id).kind {
+            Kind::Image { sprite, .. } => sprite,
+            _ => panic!("the smoke is an image"),
+        };
+        // Beside the monitor, whose 1024 x 768 frame spans 240 to 1680 px at 1920 x 1080: the
+        // cigar's smoke on its right, the cigarette's on its left.
+        let r = s.ui.rect(id);
+        let beside = if look == "pc" { r.x < 240.0 } else { r.x + r.w > 1680.0 };
+        assert!(beside && r.w > 0.0 && r.h > 0.0, "{look}: smoke at {r:?}");
+        // Half a second later it is six frames on (12 a second); a whole loop brings it back.
+        let at = smoke.frames.iter().position(|f| *f == sprite(&s)).unwrap();
+        s.update(500.0);
+        assert_eq!(sprite(&s), smoke.frames[(at + 6) % SMOKE_FRAMES], "{look}");
+        s.update(SMOKE_FRAMES as f32 * 1000.0 / smoke.fps);
+        assert_eq!(sprite(&s), smoke.frames[(at + 6) % SMOKE_FRAMES], "{look}");
+        s.close_info();
+        assert!(s.smoke_node.get().is_none(), "{look}: gone with the screen");
+    }
 }

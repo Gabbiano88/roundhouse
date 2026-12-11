@@ -52,6 +52,7 @@ const TITLE_ICON: (f32, f32) = (28.0, TITLE_H - 2.0);
 pub(super) struct Bezel {
     plate: SpriteId,
     backdrop: SpriteId,
+    smoke: Option<crate::artwork::Smoke>,
     glass_art: SpriteId,
     glass: (f32, f32, f32, f32),
     /// Kept clear inside the glass (left and right, top and bottom).
@@ -75,6 +76,7 @@ impl AppState {
                 Bezel {
                     plate: m.plate,
                     backdrop: m.backdrop,
+                    smoke: m.smoke,
                     glass_art: m.glass,
                     glass: GLASS,
                     margin: (GLASS_MARGIN, GLASS_MARGIN),
@@ -87,6 +89,7 @@ impl AppState {
                 Bezel {
                     plate: m.plate,
                     backdrop: m.backdrop,
+                    smoke: m.smoke,
                     glass_art: m.glass,
                     glass: PC_GLASS,
                     margin: PC_MARGIN,
@@ -134,13 +137,7 @@ impl AppState {
             },
             Layout::fill(),
         );
-        ui.add_root(
-            Kind::Image {
-                sprite: art.backdrop,
-                fit: Fit::Stretch,
-            },
-            Layout::at(Anchor::Center, 1792.0 * s, 1008.0 * s),
-        );
+        self.office_room(ui, art.backdrop, art.smoke, s);
         let (gx, gy, gw, gh) = art.glass;
         let bezel = ui.add_root(
             Kind::Panel { fill: Fill::None },

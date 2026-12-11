@@ -312,6 +312,9 @@ pub struct AppState {
     pub clock_ms: u64,
     /// Connected gamepad controller and virtual cursor state (Steam Deck & standard gamepads).
     pub gamepad: crate::gamepad::GamepadState,
+    /// The office smoke on screen, if any: its image node and its loop, moved on a frame by
+    /// `smoke_tick`. Set while the UI is built (which borrows the state shared), so a cell.
+    smoke_node: std::cell::Cell<Option<(NodeId, crate::artwork::Smoke)>>,
 }
 
 #[derive(Default, Clone)]
@@ -398,6 +401,7 @@ impl AppState {
             mp_lobby: None,
             clock_ms: 0,
             gamepad: crate::gamepad::GamepadState::new(),
+            smoke_node: std::cell::Cell::new(None),
         };
         s.rebuild_ui();
         s
@@ -988,6 +992,7 @@ impl AppState {
     pub fn update(&mut self, dt_ms: f32) {
         self.gamepad_tick(dt_ms);
         self.clock_ms += dt_ms as u64;
+        self.smoke_tick();
         self.ga_tick(dt_ms);
         if let Screen::Menu(m) = &self.screen {
             if m.page == menus::Page::MpLobby {
@@ -1788,6 +1793,7 @@ impl AppState {
     // ---- UI construction ------------------------------------------------------------------
 
     fn rebuild_ui(&mut self) {
+        self.smoke_node.set(None);
         let mut ui = Ui::new(self.scale);
         ui.layout(self.viewport);
         self.menu_handles = MenuHandles::default();
