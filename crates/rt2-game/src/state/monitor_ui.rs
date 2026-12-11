@@ -44,6 +44,8 @@ const BEVEL_DARK: Color = Color::rgb(0x28, 0x26, 0x22);
 /// The title bar's height in the screen's 1024 x 768 layout, inside the window's edge.
 const TITLE_H: f32 = 22.0;
 const EDGE: f32 = 3.0;
+/// The logo's key at the title bar's left (the book's 92 x 67 logo shrunk to the bar).
+const TITLE_ICON: (f32, f32) = (28.0, TITLE_H - 2.0);
 
 /// A monitor's art, and where its glass is in the bezel's 1024 x 768 layout.
 #[derive(Clone, Copy)]
@@ -56,8 +58,9 @@ pub(super) struct Bezel {
     margin: (f32, f32),
     /// The width of the window the screen lays itself out for.
     canvas_w: f32,
-    /// The centre of the round sticker the company logo goes on.
-    sticker: (f32, f32),
+    /// The centre of the round sticker the company logo goes on; the PC has none, its colour
+    /// screen shows the logo in the window's title bar.
+    sticker: Option<(f32, f32)>,
 }
 
 impl AppState {
@@ -76,7 +79,7 @@ impl AppState {
                     glass: GLASS,
                     margin: (GLASS_MARGIN, GLASS_MARGIN),
                     canvas_w: GLASS_CANVAS_W,
-                    sticker: (218.0, 676.5),
+                    sticker: Some((218.0, 676.5)),
                 }
             }
             Frame::Desktop => {
@@ -88,7 +91,7 @@ impl AppState {
                     glass: PC_GLASS,
                     margin: PC_MARGIN,
                     canvas_w: 1024.0,
-                    sticker: (196.0, 664.0),
+                    sticker: None,
                 }
             }
         };
@@ -153,9 +156,9 @@ impl AppState {
         );
         // The player's company logo on the bezel's sticker, as on the company book (the book's
         // 92 x 67 logo at two thirds).
-        if let Some(logo) = self.company_logo(self.book_company(0)) {
+        let logo = self.company_logo(self.book_company(0));
+        if let (Some(logo), Some((sx, sy))) = (logo, art.sticker) {
             let (w, h) = (92.0 * 0.66 * s, 67.0 * 0.66 * s);
-            let (sx, sy) = art.sticker;
             ui.add(
                 bezel,
                 Kind::Image {
@@ -187,6 +190,27 @@ impl AppState {
         build(self, ui);
         if let Some(title) = window {
             let titled = restyle_window(ui, start, look, rect, zoom);
+            // The company's logo in colour at the title bar's left, on a small raised key like
+            // a window's menu box.
+            if let Some(logo) = logo {
+                let (w, h) = TITLE_ICON;
+                let key = ui.add(
+                    title,
+                    Kind::Panel {
+                        fill: Fill::Overlay(look.surround),
+                    },
+                    Layout::at(Anchor::TopLeft, w, h).offset(2.0, 1.0),
+                );
+                bevel(ui, key, w, h, false);
+                ui.add(
+                    key,
+                    Kind::Image {
+                        sprite: logo,
+                        fit: Fit::Contain,
+                    },
+                    Layout::at(Anchor::TopLeft, w - 4.0, h - 4.0).offset(2.0, 2.0),
+                );
+            }
             // A screen with no title of its own above its page gets the company's name.
             let slot = self.book_company(0);
             let name = self.with_info(|i| i.company_name(slot)).unwrap_or_default();
@@ -200,7 +224,7 @@ impl AppState {
                         align: Align::Left,
                         wrap: false,
                     },
-                    Layout::fill().offset(8.0, 0.0),
+                    Layout::fill().offset(TITLE_ICON.0 + 10.0, 0.0),
                 );
             }
         }
