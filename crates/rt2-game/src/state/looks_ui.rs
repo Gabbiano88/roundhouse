@@ -24,6 +24,9 @@ const PRINT_OFF: Color = Color::rgb(0x6a, 0x60, 0x52);
 /// Label-maker tape and its raised letters.
 const TAPE: Color = Color::rgb(0x16, 0x1d, 0x3c);
 const TAPE_TEXT: Color = Color::rgb(0xec, 0xea, 0xe2);
+/// The bezel's plastic where the company logo is printed, washed over the logo so it reads as
+/// paint on the plastic rather than a picture stuck on.
+const PAINT_WASH: Color = Color(0xc8, 0xb2, 0x9e, 0x48);
 /// Space Mono's advance, in ems.
 const MONO_ADVANCE: f32 = 0.612;
 
@@ -107,6 +110,7 @@ impl AppState {
         }
         let mut pages = Vec::new();
         let mut desk_labels = Vec::new();
+        let mut pictures = Vec::new();
         for &id in &ids {
             if faces.iter().any(|&(p, b)| p == id || b == id) {
                 continue;
@@ -131,13 +135,13 @@ impl AppState {
                             fill: Fill::Overlay(look.surround),
                         }
                     }
+                    None => pictures.push(id),
                     Some(Role::Page) => {
                         node.kind = Kind::Panel {
                             fill: Fill::Overlay(look.page),
                         };
                         pages.push(id);
                     }
-                    None => {}
                 },
                 Kind::Panel {
                     fill: Fill::Solid(c),
@@ -176,6 +180,24 @@ impl AppState {
             }
             // The desk's own labels above the glass (the company and its chairman) go on tape.
             let glass_top = pages.first().map(|&p| ui.node(p).layout.dy);
+            // A picture beside the glass, left of it (the company logo), is printed on the bezel;
+            // the bottom bar's icons, below the glass, are not.
+            let glass = pages.first().map(|&p| ui.node(p).layout);
+            for id in pictures {
+                let l = ui.node(id).layout;
+                if glass.is_some_and(|g| {
+                    l.dx + l.w <= g.dx + 1.0 && l.dy >= g.dy && l.dy + l.h <= g.dy + g.h
+                }) && let Some(parent) = ui.parent(id)
+                {
+                    ui.add(
+                        parent,
+                        Kind::Panel {
+                            fill: Fill::Overlay(PAINT_WASH),
+                        },
+                        l,
+                    );
+                }
+            }
             for id in desk_labels {
                 if glass_top.is_some_and(|top| {
                     let l = ui.node(id).layout;
