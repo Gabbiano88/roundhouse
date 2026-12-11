@@ -620,7 +620,19 @@ impl UiRenderer {
                     Fill::Panel => self.panel(&mut layer.quads, r, k),
                 },
                 Kind::Image { sprite, fit } => {
-                    self.image(&mut layer.quads, r, *sprite, *fit, k);
+                    self.image(&mut layer.quads, r, *sprite, *fit, k, [1.0; 4]);
+                }
+                Kind::MonoImage { sprite, fit, ink } => {
+                    // The shader reads a negative alpha as "monochrome in this colour".
+                    let c = self.col(*ink, 1.0);
+                    self.image(
+                        &mut layer.quads,
+                        r,
+                        *sprite,
+                        *fit,
+                        k,
+                        [c[0], c[1], c[2], -c[3]],
+                    );
                 }
                 Kind::Label {
                     text,
@@ -1064,14 +1076,22 @@ impl UiRenderer {
         s.uv
     }
 
-    fn image(&self, out: &mut Vec<Vertex>, r: Rect, id: crate::skin::SpriteId, fit: Fit, k: f32) {
+    fn image(
+        &self,
+        out: &mut Vec<Vertex>,
+        r: Rect,
+        id: crate::skin::SpriteId,
+        fit: Fit,
+        k: f32,
+        color: [f32; 4],
+    ) {
         let Some(s) = self.skin.sprite(id) else {
             return;
         };
         let uv = self.sprite_uv(s);
         let (ow, oh) = s.size;
         match fit {
-            Fit::Stretch => self.quad(out, r, uv, [1.0; 4]),
+            Fit::Stretch => self.quad(out, r, uv, color),
             Fit::Tile(n) => {
                 let (tw, th) = (ow * f32::from(n) / 100.0 * k, oh * f32::from(n) / 100.0 * k);
                 if tw < 1.0 || th < 1.0 {
@@ -1090,7 +1110,7 @@ impl UiRenderer {
                             out,
                             Rect::new(r.x + x, r.y + y, w, h),
                             [uv[0], uv[1], uv[0] + du * w / tw, uv[1] + dv * h / th],
-                            [1.0; 4],
+                            color,
                         );
                         x += tw;
                     }
@@ -1104,7 +1124,7 @@ impl UiRenderer {
                     out,
                     Rect::new(r.x + (r.w - w) / 2.0, r.y + (r.h - h) / 2.0, w, h),
                     uv,
-                    [1.0; 4],
+                    color,
                 );
             }
             Fit::Cover | Fit::CoverTop => {
@@ -1122,7 +1142,7 @@ impl UiRenderer {
                     out,
                     r,
                     [uv[0] + mx, uv[1] + top, uv[2] - mx, uv[3] - bottom],
-                    [1.0; 4],
+                    color,
                 );
             }
         }

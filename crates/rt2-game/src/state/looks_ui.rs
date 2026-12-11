@@ -192,8 +192,8 @@ impl AppState {
                 push_button(ui, &m, plate, button, look);
             }
             // A picture beside the glass, left of it (the company logo), goes on the sticker at
-            // the bezel's bottom left, under the glass; the bottom bar's icons, below the glass,
-            // are left alone.
+            // the bezel's bottom left, under the glass; one on the glass turns monochrome; the
+            // bottom bar's icons, below the glass, are left alone.
             let glass = pages.first().map(|&p| ui.node(p).layout);
             for id in pictures {
                 let l = ui.node(id).layout;
@@ -211,6 +211,20 @@ impl AppState {
                         ..l
                     };
                     ui.node_mut(id).layout = badge;
+                } else if look.effect == Effect::Crt
+                    && l.dx >= g.dx
+                    && l.dx + l.w <= g.dx + g.w
+                    && l.dy >= g.dy
+                    && l.dy + l.h <= g.dy + g.h
+                    && let Kind::Image { sprite, fit } = ui.node(id).kind
+                {
+                    // A picture on the glass (the chairman's portrait) is shown as a monochrome
+                    // screen shows it: its brightness in the screen's ink.
+                    ui.node_mut(id).kind = Kind::MonoImage {
+                        sprite,
+                        fit,
+                        ink: look.ink,
+                    };
                 }
             }
             // The desk's own labels above the glass (the company, its chairman) become the

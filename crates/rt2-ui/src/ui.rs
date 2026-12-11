@@ -217,6 +217,13 @@ pub enum Kind {
         sprite: SpriteId,
         fit: Fit,
     },
+    /// An image shown on a monochrome screen: its brightness in `ink` (black where it is dark),
+    /// alpha kept. A modern look's extra (the CRT look's portraits).
+    MonoImage {
+        sprite: SpriteId,
+        fit: Fit,
+        ink: Color,
+    },
     Label {
         text: String,
         font: FontStyle,
@@ -654,7 +661,7 @@ impl Ui {
             | Kind::Cells { .. }
             | Kind::Text { .. }
             | Kind::List { .. } => true,
-            Kind::Image { .. } | Kind::Label { .. } => false,
+            Kind::Image { .. } | Kind::MonoImage { .. } | Kind::Label { .. } => false,
         }
     }
 

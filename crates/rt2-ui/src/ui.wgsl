@@ -30,5 +30,14 @@ fn vs_main(v: VertexIn) -> VertexOut {
 
 @fragment
 fn fs_main(in: VertexOut) -> @location(0) vec4<f32> {
-    return textureSample(atlas, atlas_sampler, in.uv) * in.color;
+    let t = textureSample(atlas, atlas_sampler, in.uv);
+    // A negative alpha marks a monochrome image (`Kind::MonoImage`): the vertex colour lit by
+    // the image's brightness, as a phosphor is; dark parts are unlit, so what is behind shows
+    // through. The alpha is the colour's, negated.
+    if (in.color.a < 0.0) {
+        let l = dot(t.rgb, vec3<f32>(0.299, 0.587, 0.114));
+        let lit = pow(smoothstep(0.04, 0.96, l), 0.85) * 0.8;
+        return vec4<f32>(in.color.rgb, t.a * lit * -in.color.a);
+    }
+    return t * in.color;
 }
