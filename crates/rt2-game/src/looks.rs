@@ -76,6 +76,19 @@ pub struct Look {
     pub face: Face,
     pub effect: Effect,
     pub frame: Frame,
+    /// The newspaper front page when the game reaches this look in eras mode.
+    pub news: Option<News>,
+}
+
+/// A look's newspaper front page (`[look.news]`): `{company}` stands for the player's company.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct News {
+    pub price: String,
+    pub headline: String,
+    pub subhead: String,
+    pub caption: String,
+    /// Paragraphs split by blank lines.
+    pub story: String,
 }
 
 impl Look {
@@ -106,6 +119,7 @@ struct LookDef {
     effect: Effect,
     #[serde(default)]
     frame: Frame,
+    news: Option<News>,
 }
 
 fn hex(s: &str) -> Result<Color, String> {
@@ -151,6 +165,7 @@ pub fn parse(text: &str) -> Result<Vec<Look>, String> {
                 ready: d.ready,
                 effect: d.effect,
                 frame: d.frame,
+                news: d.news,
             })
         })
         .collect()
@@ -160,6 +175,17 @@ pub fn parse(text: &str) -> Result<Vec<Look>, String> {
 pub static OFFICE: LazyLock<Vec<Look>> = LazyLock::new(|| {
     parse(include_str!("../../../assets/looks/office.toml")).expect("assets/looks/office.toml")
 });
+
+/// The look whose newspaper to show when the year turns to `year` in eras mode: a ready look that
+/// begins in that year (the office screens change look with it) and has a front page.
+pub fn era_news<'a>(looks: &'a [Look], art: &ArtSettings, year: i32) -> Option<&'a Look> {
+    if art.mode != ArtMode::Eras {
+        return None;
+    }
+    let now = office_look(looks, art, year)?;
+    let before = office_look(looks, art, year - 1);
+    (before.map(|l| &l.id) != Some(&now.id) && now.news.is_some()).then_some(now)
+}
 
 /// The look of the office screens in `year`, or `None` for the original art.
 pub fn office_look<'a>(looks: &'a [Look], art: &ArtSettings, year: i32) -> Option<&'a Look> {
@@ -183,6 +209,23 @@ mod tests {
             let n = looks.iter().filter(|l| l.covers(year)).count();
             assert_eq!(n, 1, "year {year} is covered {n} times");
         }
+    }
+
+    #[test]
+    fn the_newspaper_comes_once_when_a_ready_era_begins() {
+        let looks = &*OFFICE;
+        let mut art = ArtSettings::default();
+        assert_eq!(era_news(looks, &art, 1980), None, "only in eras mode");
+        art.mode = ArtMode::Eras;
+        let id = |y| era_news(looks, &art, y).map(|l| l.id.as_str());
+        assert_eq!(id(1980), Some("terminal"));
+        assert_eq!(id(1981), None);
+        assert_eq!(id(1990), Some("pc"));
+        // Eras not built yet show the original art and no newspaper.
+        assert_eq!(id(1960), None);
+        assert_eq!(id(2005), None);
+        // Every era has its front page ready for when its look is built, but the first.
+        assert!(looks.iter().skip(1).all(|l| l.news.is_some()));
     }
 
     #[test]

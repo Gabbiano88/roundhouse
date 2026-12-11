@@ -264,6 +264,11 @@ pub(super) enum Dialog {
         logo: u8,
         error: Option<String>,
     },
+    /// Our own art set's front page when an office look begins in eras mode (`news_ui`): the
+    /// look's id.
+    EraNews {
+        look: String,
+    },
 }
 
 fn at(x: f32, y: f32, w: f32, h: f32) -> Layout {
@@ -326,7 +331,7 @@ impl AppState {
         }
     }
 
-    /// Screenshots: opens a dialog by name (`dismiss[-N]` closes the top ones; `goals`, `history`, `reports[-TAB[-METRIC]]`, `founding`, `year-end[-1..-3]`, `news`,
+    /// Screenshots: opens a dialog by name (`dismiss[-N]` closes the top ones; `goals`, `history`, `reports[-TAB[-METRIC]]`, `founding`, `year-end[-1..-3]`, `news`, `era-news[-ID]`,
     /// `dialog`, `win-gold`, `win-silver`, `win-bronze`, `lose`, `file`, `tool-0..7`, `fin-bond`, `fin-stock`, `fin-buyback`,
     /// `fin-dividend`, `fin-merger`, `fin-bankrupt`, `fin-repay`, `fin-manager`, `fin-resign`, `fin-trade`, `fin-assume`,
     /// `fin-election`, `fin-vote`); false for
@@ -343,6 +348,10 @@ impl AppState {
         let year = i32::from(g.world.date().year);
         let d = match name {
             "goals" => Dialog::Goals,
+            // `era-news[-ID]`: the front page of a look (the terminal's by default).
+            n if n.starts_with("era-news") => Dialog::EraNews {
+                look: n.strip_prefix("era-news-").unwrap_or("terminal").to_owned(),
+            },
             "history" => Dialog::History {
                 filter: 0,
                 sel: None,
@@ -1422,6 +1431,7 @@ impl AppState {
             Dialog::Brand {
                 name, logo, error, ..
             } => self.build_brand(ui, &name, logo, error.as_deref()),
+            Dialog::EraNews { look } => self.build_era_news(ui, &look),
         }
     }
 

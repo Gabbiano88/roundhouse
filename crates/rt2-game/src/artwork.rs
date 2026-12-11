@@ -58,6 +58,8 @@ pub struct LookArt {
     pub monitor: Option<MonitorArt>,
     /// The 1990s monitor frame (`assets/looks/pc/`, from the same script with `ERA=pc`).
     pub pc: Option<PcArt>,
+    /// The newspaper photos of the looks that have one (`assets/looks/<id>/news.png`), by id.
+    pub news: Vec<(&'static str, SpriteId)>,
 }
 
 /// The 1990s monitor's sprites.
@@ -97,6 +99,13 @@ static MONITOR_BUTTON_DOWN: &[u8] =
     include_bytes!("../../../assets/looks/terminal/button_down.png");
 static PC_PLATE: &[u8] = include_bytes!("../../../assets/looks/pc/plate.png");
 static PC_BACKDROP: &[u8] = include_bytes!("../../../assets/looks/pc/backdrop.png");
+static NEWS_PHOTOS: [(&str, &[u8]); 2] = [
+    (
+        "terminal",
+        include_bytes!("../../../assets/looks/terminal/news.png"),
+    ),
+    ("pc", include_bytes!("../../../assets/looks/pc/news.png")),
+];
 
 /// Decodes an 8-bit RGB or RGBA PNG of ours into a sprite image `bake` times the layout size.
 fn png_image(bytes: &[u8], bake: u32) -> Option<SkinImage> {
@@ -514,6 +523,11 @@ pub fn load(assets: &GameAssets) -> Artwork {
             button: [b.add(button_up), b.add(button_down)],
             glass: b.add(glass_image()),
         });
+    }
+    for (id, bytes) in NEWS_PHOTOS {
+        if let Some(img) = png_image(bytes, 2) {
+            dialogs.looks.news.push((id, b.add(img)));
+        }
     }
     if let (Some(plate), Some(backdrop)) = (png_image(PC_PLATE, 2), png_image(PC_BACKDROP, 1)) {
         dialogs.looks.pc = Some(PcArt {

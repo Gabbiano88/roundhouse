@@ -9,7 +9,7 @@ use rt2_render::GameAssets;
 use rt2_ui::{Kind, UiScale};
 use winit::keyboard::KeyCode;
 
-use super::dialogs::Dialog;
+use super::dialogs::{A_DLG_CLOSE, Dialog};
 use super::info_ui::InfoScreen;
 use super::reports_ui::*;
 use super::*;
@@ -536,4 +536,40 @@ fn on_the_pc_the_book_and_the_reports_are_windows_on_the_glass_and_still_work() 
     assert_eq!(dlg(&s).tab, 1);
     click(&mut s, 14010);
     assert_eq!(dlg(&s).tab, 0);
+}
+
+#[test]
+fn the_newspaper_tells_of_a_new_office_look_once_and_a_click_closes_it() {
+    let Some(mut s) = state((1366, 768)) else {
+        return;
+    };
+    // Not with the original art, nor with one fixed look.
+    s.offer_era_news(1980);
+    assert!(s.top_dialog().is_none());
+    s.config.art.mode = crate::looks::ArtMode::Eras;
+    s.offer_era_news(1979);
+    s.offer_era_news(1981);
+    assert!(
+        s.top_dialog().is_none(),
+        "only in the year a ready look begins"
+    );
+    s.offer_era_news(1980);
+    assert!(matches!(
+        s.top_dialog(),
+        Some(Dialog::EraNews { look }) if look == "terminal"
+    ));
+    // The headline names the player's company; the photo is on the page.
+    let company = s.news_company();
+    let order = s.ui.draw_order();
+    assert!(order.iter().any(|(_, id)| matches!(
+        &s.ui.node(*id).kind,
+        Kind::Label { text, .. } if text == &format!("{company} puts terminals on its desks")
+    )));
+    assert!(
+        order
+            .iter()
+            .any(|(_, id)| matches!(&s.ui.node(*id).kind, Kind::Image { .. }))
+    );
+    click(&mut s, A_DLG_CLOSE);
+    assert!(s.top_dialog().is_none());
 }

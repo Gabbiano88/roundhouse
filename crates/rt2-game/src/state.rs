@@ -55,6 +55,7 @@ mod monitor_ui;
 pub mod mp;
 #[cfg(test)]
 mod mp_tests;
+mod news_ui;
 mod options_ui;
 mod overview;
 mod reports_ui;
@@ -1179,6 +1180,8 @@ impl AppState {
         if year > g.last_year {
             g.last_year = year;
             self.offer_year_end(i32::from(year) - 1);
+            // Our own art set: the newspaper when the office screens change era, over the book.
+            self.offer_era_news(i32::from(year));
         }
         let labels_stale = self.map_labels_stale();
         if overlay_stale || labels_stale {

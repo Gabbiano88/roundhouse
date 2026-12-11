@@ -12,6 +12,10 @@
 #   face         gothic | copperplate | display | script | mono | pixel (the vendored faces)
 #   effect       none | crt (scanlines over the page)
 #   frame        none | monitor | desktop (optional; the art the page sits in, `assets/looks/<id>/`)
+#   [look.news]  the newspaper front page when the game reaches the look's first year in "eras" mode
+#                (only for a ready look): headline, subhead, story (paragraphs split by blank lines),
+#                caption, price; `{company}` is the player's company. The photo is
+#                `assets/looks/<id>/news.png` (a halftone of the look's office, tools/art/halftone.py).
 #                monitor: the page is the glass, the buttons on the bezel (the terminal);
 #                desktop: the whole screen on the glass as a window (the PC)
 
@@ -42,6 +46,18 @@ frame_text = "#f2ead2"
 face = "copperplate"
 effect = "none"
 
+[look.news]
+price = "Two Cents"
+headline = "{company} adopts printed forms"
+subhead = "Clerks at the railroad's offices put down their quills"
+caption = "Printed forms stacked in the clerks' room at {company}."
+story = """
+The railroad's head office has done away with hand-ruled ledgers. From this week every waybill, receipt and account is entered on printed forms, bought by the thousand from a city printer.
+
+The chief clerk says a form leaves no room for a careless hand. "A column for every figure, and a figure in every column," he told this paper.
+
+Shareholders will see the change in the next annual report, which is promised a month sooner than last year's."""
+
 [[look]]
 id = "typewriter"
 name = "Typewritten sheets"
@@ -55,6 +71,18 @@ ink_dim = "#5c5c5c"
 frame_text = "#e8e2cc"
 face = "gothic"
 effect = "none"
+
+[look.news]
+price = "One Cent"
+headline = "Typewriters clatter at {company}"
+subhead = "Carbon copies and adding machines come to the railroad's offices"
+caption = "The new typing room at {company}."
+story = """
+A row of typewriting machines now stands where the copying clerks once sat. Letters leave the office the same day, with a carbon copy kept for the files.
+
+Totals are worked out on new adding machines, whose paper tapes are pinned to every page of accounts.
+
+The company says the machines have already paid for themselves in time saved at the end of the month."""
 
 [[look]]
 id = "folders"
@@ -70,6 +98,18 @@ frame_text = "#f0e2bc"
 face = "gothic"
 effect = "none"
 
+[look.news]
+price = "Three Cents"
+headline = "{company} puts its offices in order"
+subhead = "Manila folders and rubber stamps for the modern clerk"
+caption = "Filing cabinets at the headquarters of {company}."
+story = """
+Every train, station and contract now has a folder of its own, filed by number in steel cabinets that line the corridors of headquarters.
+
+A rubber stamp marks each paper received, approved or paid, so that nothing is lost between departments.
+
+Managers say they can find any file in under a minute, a claim this reporter put to the test and found true."""
+
 [[look]]
 id = "greenbar"
 name = "Green-bar printout"
@@ -83,6 +123,18 @@ ink_dim = "#5d6670"
 frame_text = "#e4e8ee"
 face = "gothic"
 effect = "none"
+
+[look.news]
+price = "Ten Cents"
+headline = "{company} installs a mainframe computer"
+subhead = "The machine fills a room and prints the company's books overnight"
+caption = "The new computer room at {company}."
+story = """
+An electronic computer has been installed in the basement of the railroad's head office, in a room kept cool day and night.
+
+Each evening it works through the day's traffic and by morning has printed the accounts on wide sheets of striped paper.
+
+The operators, all newly trained, say the machine makes no mistakes, only the people who feed it do."""
 
 [[look]]
 id = "terminal"
@@ -99,6 +151,18 @@ face = "mono"
 effect = "crt"
 frame = "monitor"
 
+[look.news]
+price = "25 Cents"
+headline = "{company} puts terminals on its desks"
+subhead = "Green screens bring the computer to every office"
+caption = "A manager's new terminal at {company} headquarters."
+story = """
+The days of waiting for the overnight printout are over at {company}. Terminals on every manager's desk now show the company's figures the moment they change.
+
+Each terminal is linked to the computer downstairs. A few keystrokes bring up the balance sheet, the share price or the takings of a single station.
+
+"We see a problem in the morning and fix it by lunch," a vice president said, tapping the glowing screen."""
+
 [[look]]
 id = "pc"
 name = "Desktop PC"
@@ -114,6 +178,18 @@ face = "pixel"
 effect = "none"
 frame = "desktop"
 
+[look.news]
+price = "50 Cents"
+headline = "Personal computers arrive at {company}"
+subhead = "Colour screens and a mouse on every desk at headquarters"
+caption = "One of the new personal computers at {company}."
+story = """
+The green terminals are gone. In their place, every desk at {company} now carries a personal computer of its own, with a colour screen, a mouse and its own disk drives.
+
+Reports appear in neat windows on the screen and can be printed, charted or sent to a colleague without leaving the chair.
+
+Staff were given a week of lessons. Most, the company says, needed only a day."""
+
 [[look]]
 id = "dashboard"
 name = "Modern dashboard"
@@ -126,3 +202,15 @@ ink_dim = "#8a97a6"
 frame_text = "#c9d2dc"
 face = "gothic"
 effect = "none"
+
+[look.news]
+price = "$1.00"
+headline = "{company} runs on live dashboards"
+subhead = "Wide flat screens show the whole railroad as it happens"
+caption = "Live figures on the wide screens at {company}."
+story = """
+Paper reports have all but vanished from the offices of {company}. Wide flat screens show every train, station and share price live, updated by the second.
+
+Charts and tickers replace the monthly report. Managers can follow a single train across the map or the whole company's earnings at a glance.
+
+"The railroad never sleeps, and now neither do our numbers," said the head of operations."""
