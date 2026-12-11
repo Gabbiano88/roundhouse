@@ -12,7 +12,7 @@
 
 use std::collections::HashMap;
 
-use rt2_ui::{Align, Color, Fill, Fit, Kind, Layout, NodeId, SpriteId, Ui};
+use rt2_ui::{Align, Anchor, Color, Fill, Fit, Kind, Layout, NodeId, SpriteId, Ui};
 
 use super::AppState;
 use crate::artwork::MonitorArt;
@@ -46,6 +46,23 @@ impl AppState {
     pub(super) fn office_look(&self) -> Option<&'static Look> {
         let (year, _) = self.date_ym();
         looks::office_look(&looks::OFFICE, &self.config.art, year)
+    }
+
+    /// Before a book is built at layout scale `s`: with a framed look, the room around the frame,
+    /// as its own root under the book's, for what a wide window shows beside the book.
+    pub(super) fn office_backdrop(&self, ui: &mut Ui, s: f32) {
+        if let Some(look) = self.office_look()
+            && look.frame == Frame::Monitor
+            && let Some(m) = self.dialog_art.looks.monitor
+        {
+            ui.add_root(
+                Kind::Image {
+                    sprite: m.backdrop,
+                    fit: Fit::Stretch,
+                },
+                Layout::at(Anchor::Center, 1792.0 * s, 1008.0 * s),
+            );
+        }
     }
 
     fn office_roles(&self) -> HashMap<SpriteId, Role> {
@@ -124,7 +141,14 @@ impl AppState {
                 },
                 Kind::Panel {
                     fill: Fill::Solid(c),
-                } if root => *c = look.surround,
+                } if root => {
+                    // With a frame the room shows round the bezel's edges instead.
+                    *c = if monitor.is_some() {
+                        Color(0, 0, 0, 0)
+                    } else {
+                        look.surround
+                    }
+                }
                 // Bands and boxes drawn on the page (the totals' highlight): the look's dim ink,
                 // as see-through as the original's.
                 Kind::Panel {
@@ -237,6 +261,10 @@ fn push_button(ui: &mut Ui, art: &MonitorArt, plate: NodeId, button: NodeId, loo
     font.shadow = false;
     // The light sits in the first fifth of the height from the left; the print starts after it.
     let inset = layout.h * 0.75;
+    // Our face is wider than the original's: shrink the print to fit its room if need be.
+    let room = layout.w - inset - layout.h * 0.2;
+    let chars = text.chars().count().max(1) as f32;
+    font.size = font.size.min(room / (chars * MONO_ADVANCE));
     let Some(parent) = ui.parent(button) else {
         return;
     };
@@ -251,7 +279,7 @@ fn push_button(ui: &mut Ui, art: &MonitorArt, plate: NodeId, button: NodeId, loo
         },
         Layout {
             dx: layout.dx + inset,
-            w: layout.w - inset - layout.h * 0.2,
+            w: room,
             ..layout
         },
     );

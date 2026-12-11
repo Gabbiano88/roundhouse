@@ -350,6 +350,7 @@ impl AppState {
         };
         let (cw, ch) = ui.logical_size();
         let s = (cw / 1024.0).min(ch / 768.0);
+        self.office_backdrop(ui, s);
         let (w, h) = (1024.0 * s, 768.0 * s);
         let root = ui.add_root(
             Kind::Panel {
@@ -801,6 +802,7 @@ impl AppState {
         };
         let (cw, ch) = ui.logical_size();
         let s = (cw / 1024.0).min(ch / 768.0);
+        self.office_backdrop(ui, s);
         let (w, h) = (1024.0 * s, 768.0 * s);
         let root = ui.add_root(
             Kind::Panel {

@@ -61,8 +61,11 @@ pub struct LookArt {
 /// The monitor frame's sprites, all at twice the 1024 x 768 layout.
 #[derive(Clone, Copy, Debug)]
 pub struct MonitorArt {
-    /// The bezel for the desk area of the book (1024 x 728 in the layout).
+    /// The bezel for the desk area of the book (1024 x 728 in the layout), clear around its edges.
     pub plate: SpriteId,
+    /// The office around the monitor, soft (1792 x 1008 layout pixels, at the layout's scale),
+    /// centred on the book: what a window wider than 4:3 shows beside it.
+    pub backdrop: SpriteId,
     /// A section tab's push button, out and pressed in with its light on (110 x 22).
     pub tab: [SpriteId; 2],
     /// An action's push button, out and pressed in (161 x 25).
@@ -73,6 +76,7 @@ pub struct MonitorArt {
 }
 
 static MONITOR_PLATE: &[u8] = include_bytes!("../../../assets/looks/terminal/plate.png");
+static MONITOR_BACKDROP: &[u8] = include_bytes!("../../../assets/looks/terminal/backdrop.png");
 static MONITOR_TAB_UP: &[u8] = include_bytes!("../../../assets/looks/terminal/tab_up.png");
 static MONITOR_TAB_DOWN: &[u8] = include_bytes!("../../../assets/looks/terminal/tab_down.png");
 static MONITOR_BUTTON_UP: &[u8] = include_bytes!("../../../assets/looks/terminal/button_up.png");
@@ -93,7 +97,9 @@ fn png_image(bytes: &[u8], bake: u32) -> Option<SkinImage> {
     let rgba = match info.color_type {
         png::ColorType::Rgba => px.to_vec(),
         png::ColorType::Rgb => px
-            .chunks_exact(3)
+            .as_chunks::<3>()
+            .0
+            .iter()
             .flat_map(|c| [c[0], c[1], c[2], 0xff])
             .collect(),
         _ => return None,
@@ -130,9 +136,10 @@ fn glass_image() -> SkinImage {
             let v = py / h as f32 * 2.0 - 1.0;
             let r = (u.powi(6) + v.powi(6)).powf(1.0 / 6.0);
             let dark = ((r - 0.72) / 0.28).clamp(0.0, 1.0).powi(2) * 0.55;
-            let hx = (u + 0.45) / 0.6;
-            let hy = (v + 0.6) / 0.32;
-            let shine = (1.0 - hx * hx - hy * hy).max(0.0).powi(2) * 0.09;
+            // A broad, faint band of reflected room light across the upper glass.
+            let hx = (u + 0.2) / 1.1;
+            let hy = (v + 0.78) / 0.42;
+            let shine = (1.0 - hx * hx - hy * hy).max(0.0) * 0.045;
             let a = shine + dark * (1.0 - shine);
             let c = if a > 0.0 {
                 (255.0 * shine / a) as u8
@@ -473,9 +480,11 @@ pub fn load(assets: &GameAssets) -> Artwork {
         Some(button_up),
         Some(button_down),
     ] = monitor
+        && let Some(backdrop) = png_image(MONITOR_BACKDROP, 1)
     {
         dialogs.looks.monitor = Some(MonitorArt {
             plate: b.add(plate),
+            backdrop: b.add(backdrop),
             tab: [b.add(tab_up), b.add(tab_down)],
             button: [b.add(button_up), b.add(button_down)],
             glass: b.add(glass_image()),
