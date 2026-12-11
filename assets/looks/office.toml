@@ -11,7 +11,9 @@
 #   frame_text   text on the surround
 #   face         gothic | copperplate | display | script | mono | pixel (the vendored faces)
 #   effect       none | crt (scanlines over the page)
-#   frame        none | monitor (optional; the art the page sits in, `assets/looks/<id>/`)
+#   frame        none | monitor | desktop (optional; the art the page sits in, `assets/looks/<id>/`)
+#                monitor: the page is the glass, the buttons on the bezel (the terminal);
+#                desktop: the whole screen on the glass as a window (the PC)
 
 [[look]]
 id = "ledger"
@@ -102,14 +104,15 @@ id = "pc"
 name = "Desktop PC"
 from = 1990
 to = 2005
-ready = false
-page = "#ffffff"
-surround = "#c9c3b0"
-ink = "#101010"
-ink_dim = "#55524a"
-frame_text = "#202020"
+ready = true
+page = "#fcfcf8"
+surround = "#c8c4b8"
+ink = "#141414"
+ink_dim = "#5a574e"
+frame_text = "#ffffff"
 face = "gothic"
 effect = "none"
+frame = "desktop"
 
 [[look]]
 id = "dashboard"

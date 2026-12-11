@@ -100,6 +100,8 @@ impl AppState {
         let monitor = match look.frame {
             Frame::Monitor => self.dialog_art.looks.monitor,
             Frame::None => None,
+            // The PC shows the whole screen on its glass, restyled there (`monitor_ui`).
+            Frame::Desktop => return,
         };
         let ids: Vec<NodeId> = ui.ids_from(start).collect();
         // The book draws each of its buttons as a plate (a solid panel) with the button over it,

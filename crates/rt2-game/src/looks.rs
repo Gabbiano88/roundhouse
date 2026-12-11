@@ -55,6 +55,9 @@ pub enum Frame {
     /// edges; the section tabs and the actions are push buttons on the bezel; the title is on
     /// label-maker tape.
     Monitor,
+    /// A beige 1990s colour monitor (`assets/looks/pc/`): the whole screen is on the glass, as a
+    /// window of our own design (bevelled edges, a title bar) on a desktop.
+    Desktop,
 }
 
 /// One look of the office screens.
@@ -195,6 +198,11 @@ mod tests {
         assert_eq!(
             office_look(looks, &art, 1985).map(|l| l.frame),
             Some(Frame::Monitor)
+        );
+        // The 1990s: the PC, its screens as windows on a desktop.
+        assert_eq!(
+            office_look(looks, &art, 1995).map(|l| (l.id.as_str(), l.frame)),
+            Some(("pc", Frame::Desktop))
         );
         // Not built yet: the original art.
         assert_eq!(office_look(looks, &art, 1850), None);

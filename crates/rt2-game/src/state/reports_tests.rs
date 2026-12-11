@@ -489,3 +489,51 @@ fn on_the_monitor_the_reports_sit_on_the_glass_and_their_tabs_still_switch() {
     click(&mut s, 14010);
     assert_eq!(dlg(&s).tab, 0);
 }
+
+#[test]
+fn on_the_pc_the_book_and_the_reports_are_windows_on_the_glass_and_still_work() {
+    let Some(mut s) = state((1920, 1080)) else {
+        return;
+    };
+    s.config.art = crate::looks::ArtSettings {
+        mode: crate::looks::ArtMode::Fixed,
+        fixed: Some("pc".into()),
+    };
+    s.open_info(InfoScreen::Finance(0));
+    // The PC's glass is (132, 40, 760, 570) in the 1024 x 768 frame, scaled by 1.40625 and 240 px
+    // in from the left at 1920 x 1080: the whole book lies in it, the Reports tab too.
+    let k = 1080.0 / 768.0;
+    let glass = (240.0 + 132.0 * k, 40.0 * k, 760.0 * k, 570.0 * k);
+    let on_glass = |(x, y): (f32, f32)| {
+        x > glass.0 && x < glass.0 + glass.2 && y > glass.1 && y < glass.1 + glass.3
+    };
+    let tab = center_of(&s, A_REP_OPEN).expect("the Reports tab");
+    assert!(on_glass(tab), "the Reports tab at {tab:?} is on the glass");
+    // The book's buttons are our bevelled keys now, with hotspots under their print.
+    assert!(!s.ui.draw_order().into_iter().any(|(_, id)| matches!(
+        &s.ui.node(id).kind,
+        Kind::Button { action, .. } | Kind::Toggle { action, .. } if *action == A_REP_OPEN
+    )));
+    click(&mut s, A_REP_OPEN);
+    assert_eq!(dlg(&s).tab, 0);
+    for tab in 0..3 {
+        let c = center_of(&s, 14010 + tab).expect("a section tab");
+        assert!(on_glass(c), "tab {tab} at {c:?} is on the glass");
+    }
+    // The chart's dark ground turned light on the PC's white field; its series kept colour.
+    let cells = chart(&s);
+    assert!(cells.iter().any(|c| reports::PALETTE.contains(c)));
+    let dark = cells
+        .iter()
+        .filter(|c| u32::from(c.0) + u32::from(c.1) + u32::from(c.2) < 150)
+        .count();
+    assert!(
+        dark * 10 < cells.len(),
+        "{dark} of {} cells are dark",
+        cells.len()
+    );
+    click(&mut s, 14010 + 1);
+    assert_eq!(dlg(&s).tab, 1);
+    click(&mut s, 14010);
+    assert_eq!(dlg(&s).tab, 0);
+}

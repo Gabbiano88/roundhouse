@@ -995,7 +995,19 @@ impl AppState {
         let Some(screen) = self.info_screen() else {
             return;
         };
-        if matches!(screen, InfoScreen::Stock) {
+        // On the PC the books go on the glass too, whole.
+        let book = matches!(
+            screen,
+            InfoScreen::Finance(_)
+                | InfoScreen::Overview(_)
+                | InfoScreen::Income(_)
+                | InfoScreen::Balance(_)
+                | InfoScreen::Territories(..)
+                | InfoScreen::PlayerDetail(_)
+        );
+        if matches!(screen, InfoScreen::Stock)
+            || (book && self.books_on_glass())
+        {
             return self.build_on_monitor(ui, |s, ui| s.build_info_screen(ui, screen));
         }
         self.build_info_screen(ui, screen);

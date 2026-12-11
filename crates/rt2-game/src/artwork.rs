@@ -56,6 +56,19 @@ pub struct LookArt {
     /// The 1980s monitor frame (`assets/looks/terminal/`, rendered by `tools/art/office_concept.py`
     /// in the research repo).
     pub monitor: Option<MonitorArt>,
+    /// The 1990s monitor frame (`assets/looks/pc/`, from the same script with `ERA=pc`).
+    pub pc: Option<PcArt>,
+}
+
+/// The 1990s monitor's sprites.
+#[derive(Clone, Copy, Debug)]
+pub struct PcArt {
+    /// The monitor for the 1024 x 728 desk area (twice the layout), clear around it.
+    pub plate: SpriteId,
+    /// The office around it, as [`MonitorArt::backdrop`].
+    pub backdrop: SpriteId,
+    /// Laid over the glass: a flatter tube's faint edges and reflection.
+    pub glass: SpriteId,
 }
 
 /// The monitor frame's sprites, all at twice the 1024 x 768 layout.
@@ -82,6 +95,8 @@ static MONITOR_TAB_DOWN: &[u8] = include_bytes!("../../../assets/looks/terminal/
 static MONITOR_BUTTON_UP: &[u8] = include_bytes!("../../../assets/looks/terminal/button_up.png");
 static MONITOR_BUTTON_DOWN: &[u8] =
     include_bytes!("../../../assets/looks/terminal/button_down.png");
+static PC_PLATE: &[u8] = include_bytes!("../../../assets/looks/pc/plate.png");
+static PC_BACKDROP: &[u8] = include_bytes!("../../../assets/looks/pc/backdrop.png");
 
 /// Decodes an 8-bit RGB or RGBA PNG of ours into a sprite image `bake` times the layout size.
 fn png_image(bytes: &[u8], bake: u32) -> Option<SkinImage> {
@@ -116,8 +131,18 @@ fn png_image(bytes: &[u8], bake: u32) -> Option<SkinImage> {
 /// corners the glass well's colour, inside a darkening towards the edges and a faint reflection
 /// at the top left.
 fn glass_image() -> SkinImage {
-    let (w, h) = (354u32, 269u32);
-    let radius = 11.0f32;
+    curved_glass(354, 269, 11.0, 0.55, [0x44, 0x37, 0x2f])
+}
+
+/// The 1990s tube's glass, at half the 760 x 570 glass: flatter, so smaller corners and fainter
+/// edges.
+fn pc_glass_image() -> SkinImage {
+    curved_glass(380, 285, 5.0, 0.28, [0x2a, 0x26, 0x22])
+}
+
+/// A `w` x `h` glass overlay with corners of `radius`, edges darkened up to `edge` alpha, and a
+/// faint reflection; outside the corners the well's colour `well`.
+fn curved_glass(w: u32, h: u32, radius: f32, edge: f32, well: [u8; 3]) -> SkinImage {
     let mut rgba = Vec::with_capacity((w * h * 4) as usize);
     for y in 0..h {
         for x in 0..w {
@@ -129,13 +154,13 @@ fn glass_image() -> SkinImage {
             if out > 0.0 {
                 // The well; its first pixel is the anti-aliased rim.
                 let a = (out * 2.0).clamp(0.0, 1.0);
-                rgba.extend([0x44, 0x37, 0x2f, (a * 255.0) as u8]);
+                rgba.extend([well[0], well[1], well[2], (a * 255.0) as u8]);
                 continue;
             }
             let u = px / w as f32 * 2.0 - 1.0;
             let v = py / h as f32 * 2.0 - 1.0;
             let r = (u.powi(6) + v.powi(6)).powf(1.0 / 6.0);
-            let dark = ((r - 0.72) / 0.28).clamp(0.0, 1.0).powi(2) * 0.55;
+            let dark = ((r - 0.72) / 0.28).clamp(0.0, 1.0).powi(2) * edge;
             // A broad, faint band of reflected room light across the upper glass.
             let hx = (u + 0.2) / 1.1;
             let hy = (v + 0.78) / 0.42;
@@ -488,6 +513,13 @@ pub fn load(assets: &GameAssets) -> Artwork {
             tab: [b.add(tab_up), b.add(tab_down)],
             button: [b.add(button_up), b.add(button_down)],
             glass: b.add(glass_image()),
+        });
+    }
+    if let (Some(plate), Some(backdrop)) = (png_image(PC_PLATE, 2), png_image(PC_BACKDROP, 1)) {
+        dialogs.looks.pc = Some(PcArt {
+            plate: b.add(plate),
+            backdrop: b.add(backdrop),
+            glass: b.add(pc_glass_image()),
         });
     }
     let mut skin = b.build(Theme::dark());
