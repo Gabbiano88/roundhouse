@@ -7,8 +7,8 @@
 //!
 //! A look with a frame (`Frame::Monitor`) also swaps the desk for its own art: the bezel plate
 //! behind the page, push-button plates under the book's buttons (the buttons themselves become
-//! hotspots with a printed label over the plate), label-maker tape under the title, and the curved
-//! glass over the page. The buttons stay where the screen put them; the company logo moves to
+//! hotspots with a printed label over the plate), the title moved onto the glass as the screen's
+//! header line, and the curved glass over the page. The buttons stay where the screen put them; the company logo moves to
 //! the bezel's bottom left, under the glass, onto the round white sticker the plate has there.
 
 use std::collections::HashMap;
@@ -22,9 +22,6 @@ use crate::looks::{self, Effect, Frame, Look};
 /// Print on the bezel's push buttons, and greyed for a button that does nothing now.
 const PRINT: Color = Color::rgb(0x1c, 0x17, 0x10);
 const PRINT_OFF: Color = Color::rgb(0x6a, 0x60, 0x52);
-/// Label-maker tape and its raised letters.
-const TAPE: Color = Color::rgb(0x16, 0x1d, 0x3c);
-const TAPE_TEXT: Color = Color::rgb(0xec, 0xea, 0xe2);
 /// Space Mono's advance, in ems.
 const MONO_ADVANCE: f32 = 0.612;
 
@@ -176,8 +173,6 @@ impl AppState {
             for &(plate, button) in &faces {
                 push_button(ui, &m, plate, button, look);
             }
-            // The desk's own labels above the glass (the company and its chairman) go on tape.
-            let glass_top = pages.first().map(|&p| ui.node(p).layout.dy);
             // A picture beside the glass, left of it (the company logo), goes on the sticker at
             // the bezel's bottom left, under the glass; the bottom bar's icons, below the glass,
             // are left alone.
@@ -187,9 +182,9 @@ impl AppState {
                 let Some(g) = glass else { break };
                 if l.dx + l.w <= g.dx + 1.0 && l.dy >= g.dy && l.dy + l.h <= g.dy + g.h {
                     // The glass is 708 layout pixels wide: its scale places the sticker's centre
-                    // at (218, 676.5) in the layout; the logo is shrunk to sit inside its circle.
+                    // at (218, 676.5) in the layout; the logo is shrunk to sit inside its red ring.
                     let s = g.w / 708.0;
-                    let (w, h) = (l.w * 0.72, l.h * 0.72);
+                    let (w, h) = (l.w * 0.66, l.h * 0.66);
                     let badge = Layout {
                         dx: g.dx + 66.0 * s - w / 2.0,
                         dy: g.dy + 593.5 * s - h / 2.0,
@@ -200,13 +195,17 @@ impl AppState {
                     ui.node_mut(id).layout = badge;
                 }
             }
-            for id in desk_labels {
-                if glass_top.is_some_and(|top| {
-                    let l = ui.node(id).layout;
-                    l.dy + l.h <= top + 1.0
-                }) {
-                    tape_label(ui, id);
-                }
+            // The desk's own labels above the glass (the company, its chairman) become the
+            // screen's header line: a band across the top of the glass, as on a terminal.
+            if let Some(&page) = pages.first() {
+                let title: Vec<NodeId> = desk_labels
+                    .into_iter()
+                    .filter(|&id| {
+                        let l = ui.node(id).layout;
+                        l.dy + l.h <= ui.node(page).layout.dy + 1.0
+                    })
+                    .collect();
+                header_line(ui, page, &title, look);
             }
         }
         if look.effect == Effect::Crt
@@ -309,56 +308,64 @@ fn push_button(ui: &mut Ui, art: &MonitorArt, plate: NodeId, button: NodeId, loo
     );
 }
 
-/// Puts a label on a strip of label-maker tape cut to its text: a new tape panel and a copy of
-/// the label over it; the original label is emptied.
-fn tape_label(ui: &mut Ui, id: NodeId) {
-    let Kind::Label {
-        text, font, align, ..
-    } = ui.node(id).kind.clone()
-    else {
+/// Moves the labels `title` into a header band at the top of the glass `page`: one band in the
+/// page's highlight colour, each label in the page's ink, keeping its alignment (the company
+/// left, the chairman right). The original labels are emptied.
+fn header_line(ui: &mut Ui, page: NodeId, title: &[NodeId], look: &Look) {
+    let Some(parent) = ui.parent(page) else {
         return;
     };
-    if text.trim().is_empty() {
+    if title.is_empty() {
         return;
     }
-    let Some(parent) = ui.parent(id) else {
-        return;
-    };
-    let l = ui.node(id).layout;
-    let pad = font.size * 0.5;
-    let width = (text.chars().count() as f32 * font.size * MONO_ADVANCE + 2.0 * pad).min(l.w);
-    let height = (font.size * 1.45).min(l.h);
-    let x = match align {
-        Align::Right => l.dx + l.w - width,
-        Align::Center => l.dx + (l.w - width) / 2.0,
-        _ => l.dx,
-    };
-    let strip = Layout {
-        dx: x,
-        dy: l.dy + (l.h - height) / 2.0,
-        w: width,
-        h: height,
-        ..l
+    let g = ui.node(page).layout;
+    // The glass is 708 layout pixels wide; the band clears its rounded corners.
+    let s = g.w / 708.0;
+    let band = Layout {
+        dx: g.dx + 22.0 * s,
+        dy: g.dy + 5.0 * s,
+        w: g.w - 44.0 * s,
+        h: 18.0 * s,
+        ..g
     };
     ui.add(
         parent,
         Kind::Panel {
-            fill: Fill::Overlay(TAPE),
+            fill: Fill::Overlay(look.ink_dim.with_alpha(0x50)),
         },
-        strip,
+        band,
     );
-    ui.add(
-        parent,
-        Kind::Label {
-            text: text.to_uppercase(),
-            font,
-            color: TAPE_TEXT,
-            align: Align::Center,
-            wrap: false,
-        },
-        strip,
-    );
-    if let Kind::Label { text, .. } = &mut ui.node_mut(id).kind {
-        text.clear();
+    for &id in title {
+        let Kind::Label {
+            text, font, align, ..
+        } = ui.node(id).kind.clone()
+        else {
+            continue;
+        };
+        let font = rt2_ui::FontStyle {
+            face: look.face,
+            size: 12.0 * s,
+            weight: 700,
+            shadow: false,
+            ..font
+        };
+        ui.add(
+            parent,
+            Kind::Label {
+                text: text.to_uppercase(),
+                font,
+                color: look.ink,
+                align,
+                wrap: false,
+            },
+            Layout {
+                dx: band.dx + 8.0 * s,
+                w: band.w - 16.0 * s,
+                ..band
+            },
+        );
+        if let Kind::Label { text, .. } = &mut ui.node_mut(id).kind {
+            text.clear();
+        }
     }
 }
