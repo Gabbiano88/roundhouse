@@ -110,7 +110,7 @@ surround = "#c8c4b8"
 ink = "#141414"
 ink_dim = "#5a574e"
 frame_text = "#ffffff"
-face = "gothic"
+face = "pixel"
 effect = "none"
 frame = "desktop"
 

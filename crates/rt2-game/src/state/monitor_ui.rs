@@ -442,6 +442,12 @@ fn window(ui: &mut Ui, look: &Look) -> NodeId {
     )
 }
 
+/// The face for print of `size` in the window: the look's dot-matrix face, but a plain sans for
+/// the smallest print (the books' tables), where the dot face's figures run together (8 and 3).
+fn small_print(look: &Look, size: f32) -> Face {
+    if size < 11.0 { Face::Gothic } else { look.face }
+}
+
 fn title_font(look: &Look) -> FontStyle {
     let mut f = FontStyle::new(look.face, TITLE_H * 0.7);
     f.weight = 700;
@@ -537,19 +543,13 @@ fn restyle_window(ui: &mut Ui, start: usize, look: &Look, rect: Rect, zoom: f32)
                 } else if saturation(*color) <= 60 {
                     *color = look.ink;
                 }
-                // The look's face is for the window's chrome (title, keys); the page's small
-                // print takes a plain sans, which stays readable at that size.
-                font.face = if titles.last() == Some(&id) {
-                    look.face
-                } else {
-                    Face::Gothic
-                };
+                font.face = small_print(look, font.size);
                 font.shadow = false;
                 font.glow = false;
             }
             Kind::Button { .. } | Kind::Toggle { .. } => buttons.push(id),
             Kind::Icon { fallback, .. } if !fallback.is_empty() => buttons.push(id),
-            Kind::List { font, .. } => font.face = Face::Gothic,
+            Kind::List { font, .. } => font.face = small_print(look, font.size),
             Kind::Icon { font, .. } => font.face = look.face,
             // A chart's cells: its dark ground and grey grid turn light (a grid line stays a
             // shade darker than the ground); its series keep their colours.

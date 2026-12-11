@@ -16,8 +16,8 @@ pub enum Face {
     Script,
     /// Space Mono: a monospaced face for our own computer-era looks (not an original font).
     Mono,
-    /// Pixelify Sans: a sans drawn like a 1990s screen font, for our own PC look (not an
-    /// original font).
+    /// DotGothic16: a dot-matrix screen face in the spirit of 1990s PCs, for our own PC look
+    /// (not an original font). Latin subset; Cyrillic falls back to Libre Franklin.
     Pixel,
 }
 
@@ -79,7 +79,7 @@ impl Face {
             (_, Face::Display) => "Anton",
             (_, Face::Script) => "Dancing Script",
             (_, Face::Mono) => "Space Mono",
-            (_, Face::Pixel) => "Pixelify Sans",
+            (_, Face::Pixel) => "DotGothic16",
         }
     }
 }
@@ -94,7 +94,18 @@ static MARCK: &[u8] = include_bytes!("../../../assets/fonts/MarckScript-Regular.
 static NOTO_SC: &[u8] = include_bytes!("../../../assets/fonts/NotoSansSC-subset.ttf");
 static MONO: &[u8] = include_bytes!("../../../assets/fonts/SpaceMono-Regular.ttf");
 static MONO_BOLD: &[u8] = include_bytes!("../../../assets/fonts/SpaceMono-Bold.ttf");
-static PIXEL: &[u8] = include_bytes!("../../../assets/fonts/PixelifySans.ttf");
+static PIXEL: &[u8] = include_bytes!("../../../assets/fonts/DotGothic16-subset.ttf");
+
+/// The nearest weight to `weight` that the vendored file of `family` has. The variable faces take
+/// any weight; Space Mono has 400 and 700, DotGothic16 400 only. A weight a face lacks would make
+/// the shaper fall back to another font altogether.
+pub fn weight_in(family: &str, weight: u16) -> u16 {
+    match family {
+        "Space Mono" if weight >= 550 => 700,
+        "Space Mono" | "DotGothic16" => 400,
+        _ => weight,
+    }
+}
 
 /// The vendored font files, to load into a font database (no system fonts are used, so the look
 /// does not depend on the machine).
@@ -207,13 +218,46 @@ mod tests {
         for s in font_sources() {
             db.load_font_source(s);
         }
-        for face in [Face::Copperplate, Face::Gothic, Face::Display, Face::Script] {
+        for face in [
+            Face::Copperplate,
+            Face::Gothic,
+            Face::Display,
+            Face::Script,
+            Face::Mono,
+            Face::Pixel,
+        ] {
             for script in [Script::Latin, Script::Cyrillic, Script::Cjk] {
                 let want = face.family_for(script);
                 let found = db
                     .faces()
                     .any(|f| f.families.iter().any(|(n, _)| n == want));
                 assert!(found, "{face:?} {script:?} {want}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_weight_a_face_lacks_still_draws_that_face() {
+        use glyphon::{Attrs, Buffer, Family, FontSystem, Metrics, Shaping};
+        let mut fs = FontSystem::new_with_fonts(font_sources());
+        for face in [Face::Mono, Face::Pixel] {
+            let family = face.family_for(Script::Latin);
+            for weight in [400, 500, 600, 700] {
+                let mut buffer = Buffer::new(&mut fs, Metrics::new(14.0, 16.0));
+                let attrs = Attrs::new()
+                    .family(Family::Name(family))
+                    .weight(glyphon::Weight(weight_in(family, weight)));
+                buffer.set_text("Cash", &attrs, Shaping::Advanced, None);
+                buffer.shape_until_scroll(&mut fs, false);
+                let fonts: Vec<String> = buffer
+                    .layout_runs()
+                    .flat_map(|run| run.glyphs.iter().map(|g| g.font_id))
+                    .filter_map(|id| fs.db().face(id).map(|f| f.families[0].0.clone()))
+                    .collect();
+                assert!(
+                    !fonts.is_empty() && fonts.iter().all(|f| f == family),
+                    "{family} at {weight}: {fonts:?}"
+                );
             }
         }
     }

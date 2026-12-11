@@ -506,11 +506,13 @@ impl UiRenderer {
     }
 
     fn ensure_text(&mut self, job: &TextJob) {
+        let family = job.font.face.family_for(self.script);
+        let weight = font::weight_in(family, job.font.weight);
         let key = TextKey {
             text: job.text.clone(),
-            family: job.font.face.family_for(self.script),
+            family,
             size_px: job.font.size,
-            weight: job.font.weight,
+            weight,
             w: job.rect.w,
             h: job.rect.h,
             align: job.align,
@@ -524,8 +526,8 @@ impl UiRenderer {
             return;
         }
         let attrs = Attrs::new()
-            .family(Family::Name(job.font.face.family_for(self.script)))
-            .weight(glyphon::Weight(job.font.weight));
+            .family(Family::Name(family))
+            .weight(glyphon::Weight(weight));
         let align = match job.align {
             Align::Left => cosmic_text::Align::Left,
             Align::Center => cosmic_text::Align::Center,
