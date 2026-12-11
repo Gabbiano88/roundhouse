@@ -123,6 +123,7 @@ fn face(s: &str) -> Result<Face, String> {
         "display" => Face::Display,
         "script" => Face::Script,
         "mono" => Face::Mono,
+        "pixel" => Face::Pixel,
         _ => return Err(format!("unknown face {s:?}")),
     })
 }

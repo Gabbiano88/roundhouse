@@ -9,7 +9,7 @@
 #   surround     what is around it (desk, monitor bezel)
 #   ink          text on the page; ink_dim for secondary text
 #   frame_text   text on the surround
-#   face         gothic | copperplate | display | script | mono (the vendored faces)
+#   face         gothic | copperplate | display | script | mono | pixel (the vendored faces)
 #   effect       none | crt (scanlines over the page)
 #   frame        none | monitor (optional; the art the page sits in, `assets/looks/<id>/`)
 
