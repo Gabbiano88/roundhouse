@@ -8,7 +8,8 @@
 //! A look with a frame (`Frame::Monitor`) also swaps the desk for its own art: the bezel plate
 //! behind the page, push-button plates under the book's buttons (the buttons themselves become
 //! hotspots with a printed label over the plate), label-maker tape under the title, and the curved
-//! glass over the page. The buttons stay where the screen put them.
+//! glass over the page. The buttons stay where the screen put them; the company logo moves to
+//! the bezel's bottom left, under the glass, where monitors wore their badge.
 
 use std::collections::HashMap;
 
@@ -180,22 +181,32 @@ impl AppState {
             }
             // The desk's own labels above the glass (the company and its chairman) go on tape.
             let glass_top = pages.first().map(|&p| ui.node(p).layout.dy);
-            // A picture beside the glass, left of it (the company logo), is printed on the bezel;
-            // the bottom bar's icons, below the glass, are not.
+            // A picture beside the glass, left of it (the company logo), is printed on the bezel
+            // at its bottom left, under the glass, as a badge; the bottom bar's icons, below the
+            // glass, are left alone.
             let glass = pages.first().map(|&p| ui.node(p).layout);
             for id in pictures {
                 let l = ui.node(id).layout;
-                if glass.is_some_and(|g| {
-                    l.dx + l.w <= g.dx + 1.0 && l.dy >= g.dy && l.dy + l.h <= g.dy + g.h
-                }) && let Some(parent) = ui.parent(id)
-                {
-                    ui.add(
-                        parent,
-                        Kind::Panel {
-                            fill: Fill::Overlay(PAINT_WASH),
-                        },
-                        l,
-                    );
+                let Some(g) = glass else { break };
+                if l.dx + l.w <= g.dx + 1.0 && l.dy >= g.dy && l.dy + l.h <= g.dy + g.h {
+                    // The glass is 708 layout pixels wide: its scale places the badge at
+                    // (172, 643) in the layout, just under the glass's left end.
+                    let s = g.w / 708.0;
+                    let badge = Layout {
+                        dx: g.dx + 20.0 * s,
+                        dy: g.dy + 560.0 * s,
+                        ..l
+                    };
+                    ui.node_mut(id).layout = badge;
+                    if let Some(parent) = ui.parent(id) {
+                        ui.add(
+                            parent,
+                            Kind::Panel {
+                                fill: Fill::Overlay(PAINT_WASH),
+                            },
+                            badge,
+                        );
+                    }
                 }
             }
             for id in desk_labels {
