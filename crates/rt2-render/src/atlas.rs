@@ -23,6 +23,44 @@ pub const MAX_ATLAS_HEIGHT: usize = 8192;
 pub const ATLAS_MIPS: usize = 4;
 
 /// Scale2x (AdvMAME2x / EPX) on an RGBA image. All fully transparent pixels count as equal.
+/// Half the size, each pixel the premultiplied mean of a 2x2 block (a 1-pixel image stays).
+pub fn halve(src: &RgbaImage) -> RgbaImage {
+    let (w, h) = (src.width.div_ceil(2).max(1), src.height.div_ceil(2).max(1));
+    let mut rgba = vec![0u8; w * h * 4];
+    for y in 0..h {
+        for x in 0..w {
+            let (mut acc, mut a_sum, mut n) = ([0u32; 3], 0u32, 0u32);
+            for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+                let (sx, sy) = (2 * x + dx, 2 * y + dy);
+                if sx >= src.width || sy >= src.height {
+                    continue;
+                }
+                let p = &src.rgba[(sy * src.width + sx) * 4..][..4];
+                let a = p[3] as u32;
+                for c in 0..3 {
+                    acc[c] += p[c] as u32 * a;
+                }
+                a_sum += a;
+                n += 1;
+            }
+            let o = &mut rgba[(y * w + x) * 4..][..4];
+            for (out, sum) in o[..3].iter_mut().zip(acc) {
+                if let Some(v) = sum.checked_div(a_sum) {
+                    *out = v as u8;
+                }
+            }
+            o[3] = (a_sum / n.max(1)) as u8;
+        }
+    }
+    RgbaImage {
+        width: w,
+        height: h,
+        x: src.x,
+        y: src.y,
+        rgba,
+    }
+}
+
 pub fn scale2x(src: &RgbaImage) -> RgbaImage {
     let (w, h) = (src.width, src.height);
     let px = |x: isize, y: isize| -> [u8; 4] {
@@ -98,12 +136,27 @@ pub struct Prebaked {
 
 /// As [`bake_atlas`], with `prebaked` sprites after the `images` (`entries[images.len() + j]` is
 /// for `prebaked[j]`).
+///
+/// Replacement art that would crowd out the game's sprites is halved first (see `halve`).
 pub fn bake_atlas_mixed(images: &[RgbaImage], prebaked: &[Prebaked]) -> Atlas {
-    let baked: Vec<RgbaImage> = images
-        .iter()
-        .map(scale2x)
-        .chain(prebaked.iter().map(|p| p.image.clone()))
-        .collect();
+    let game: Vec<RgbaImage> = images.iter().map(scale2x).collect();
+    // Replacement art comes at high resolution; when it would not fit beside the game's own
+    // sprites (a whole fleet of cars, every heading), it is halved until it does. Its rect is
+    // unchanged: the sprite shader does not care how many texels cover it.
+    let budget = ATLAS_WIDTH * MAX_ATLAS_HEIGHT * 7 / 10;
+    let area = |v: &mut dyn Iterator<Item = &RgbaImage>| -> usize {
+        v.map(|i| (i.width + 2 * GUTTER) * (i.height + 2 * GUTTER))
+            .sum()
+    };
+    let game_area = area(&mut game.iter());
+    let mut extra: Vec<RgbaImage> = prebaked.iter().map(|p| p.image.clone()).collect();
+    for _ in 0..3 {
+        if game_area + area(&mut extra.iter()) <= budget {
+            break;
+        }
+        extra = extra.iter().map(halve).collect();
+    }
+    let baked: Vec<RgbaImage> = game.into_iter().chain(extra).collect();
     let rects: Vec<[f32; 4]> = images
         .iter()
         .map(|i| [i.x as f32, i.y as f32, i.width as f32, i.height as f32])
@@ -201,6 +254,25 @@ mod tests {
 
     const R: [u8; 4] = [255, 0, 0, 255];
     const N: [u8; 4] = [0; 4];
+
+    #[test]
+    fn halve_averages_blocks_by_coverage() {
+        // A 3x2 image: a red pixel beside a transparent one averages to red at half alpha;
+        // the odd last column stands alone.
+        let src = img(3, 2, |x, y| {
+            if x == 0 && y == 0 {
+                R
+            } else if x == 2 {
+                R
+            } else {
+                N
+            }
+        });
+        let half = halve(&src);
+        assert_eq!((half.width, half.height), (2, 1));
+        assert_eq!(&half.rgba[0..4], &[255, 0, 0, 63]);
+        assert_eq!(&half.rgba[4..8], &[255, 0, 0, 255]);
+    }
 
     #[test]
     fn scale2x_doubles_size_and_keeps_flat_areas() {
