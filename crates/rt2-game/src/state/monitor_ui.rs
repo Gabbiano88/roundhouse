@@ -191,7 +191,9 @@ impl AppState {
         ui.begin_inset(Inset { rect, zoom });
         let window = pc.then(|| window(ui, look));
         let start = ui.node_count();
+        self.on_glass = true;
         build(self, ui);
+        self.on_glass = false;
         if let Some(title) = window {
             let titled = restyle_window(ui, start, look, rect, zoom);
             // The company's logo in colour at the title bar's left, on a small raised key like

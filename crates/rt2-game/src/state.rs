@@ -315,6 +315,9 @@ pub struct AppState {
     /// The office smoke on screen, if any: its image node and its loop, moved on a frame by
     /// `smoke_tick`. Set while the UI is built (which borrows the state shared), so a cell.
     smoke_node: std::cell::Cell<Option<(NodeId, crate::artwork::Smoke)>>,
+    /// While a screen is built on a monitor's glass (`build_on_monitor`): it builds no office
+    /// round itself.
+    on_glass: bool,
 }
 
 #[derive(Default, Clone)]
@@ -402,6 +405,7 @@ impl AppState {
             clock_ms: 0,
             gamepad: crate::gamepad::GamepadState::new(),
             smoke_node: std::cell::Cell::new(None),
+            on_glass: false,
         };
         s.rebuild_ui();
         s

@@ -79,7 +79,8 @@ impl AppState {
     /// Before a book is built at layout scale `s`: with a framed look, the room around the frame,
     /// as its own root under the book's, for what a wide window shows beside the book.
     pub(super) fn office_backdrop(&self, ui: &mut Ui, s: f32) {
-        if let Some(look) = self.office_look()
+        if !self.on_glass
+            && let Some(look) = self.office_look()
             && look.frame == Frame::Monitor
             && let Some(m) = self.dialog_art.looks.monitor
         {

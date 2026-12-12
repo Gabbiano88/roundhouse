@@ -1007,6 +1007,9 @@ impl AppState {
         );
         if matches!(screen, InfoScreen::Stock)
             || (book && self.books_on_glass())
+            // The player book has no page of its own for the terminal's bezel to frame: it goes
+            // on the glass whole, as the stock screens do.
+            || (matches!(screen, InfoScreen::PlayerDetail(_)) && self.monitor_look().is_some())
         {
             return self.build_on_monitor(ui, |s, ui| s.build_info_screen(ui, screen));
         }
@@ -1054,9 +1057,12 @@ impl AppState {
                 _ => None,
             };
             let start = ui.node_count();
-            let view = self.begin_monitor_view(ui);
+            // On the glass it is restyled as a screen there.
+            let view = !self.on_glass && self.begin_monitor_view(ui);
             self.build_player_book_art(ui, p, page);
-            if let Some(look) = self.office_look() {
+            if !self.on_glass
+                && let Some(look) = self.office_look()
+            {
                 self.restyle_office(ui, start, look);
             }
             if view {
