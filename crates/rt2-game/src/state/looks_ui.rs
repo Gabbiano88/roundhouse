@@ -13,7 +13,7 @@
 
 use std::collections::HashMap;
 
-use rt2_ui::{Align, Anchor, Color, Fill, Fit, Kind, Layout, NodeId, SpriteId, Ui};
+use rt2_ui::{Align, Anchor, Color, Fill, Fit, Inset, Kind, Layout, NodeId, Rect, SpriteId, Ui};
 
 use super::AppState;
 use crate::artwork::{MonitorArt, SMOKE_FRAMES, Smoke};
@@ -24,6 +24,13 @@ const PRINT: Color = Color::rgb(0x1c, 0x17, 0x10);
 const PRINT_OFF: Color = Color::rgb(0x6a, 0x60, 0x52);
 /// Space Mono's advance, in ems.
 const MONO_ADVANCE: f32 = 0.612;
+/// The terminal's office screens are seen from a step back, the whole 1024 x 768 layout at this
+/// size with its bottom bar on the window's bottom, so the monitor's top and sides show with the
+/// room round them (user, 2026-12-11). Not smaller: the backdrop, 120 layout pixels taller than
+/// the layout at the top, must still reach the window's top.
+pub(super) const MONITOR_VIEW: f32 = 0.87;
+/// Where the terminal's plate goes in the layout: the whole bezel, past the 1024 x 728 desk area.
+pub(super) const MONITOR_PLATE: (f32, f32, f32, f32) = (-64.0, -96.0, 1152.0, 864.0);
 
 /// What a piece of the original's art is, for the looks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,6 +53,29 @@ impl AppState {
         looks::office_look(&looks::OFFICE, &self.config.art, year)
     }
 
+    /// With the terminal's monitor, opens the step-back view an office screen is built in (an
+    /// inset showing the whole layout at [`MONITOR_VIEW`]) and says so; `Ui::end_inset` closes it.
+    pub(super) fn begin_monitor_view(&self, ui: &mut Ui) -> bool {
+        let framed = self
+            .office_look()
+            .is_some_and(|l| l.frame == Frame::Monitor)
+            && self.dialog_art.looks.monitor.is_some();
+        if framed {
+            let (cw, ch) = ui.logical_size();
+            let s = (cw / 1024.0).min(ch / 768.0);
+            let z = MONITOR_VIEW;
+            let (w, h) = (1024.0 * s * z, 768.0 * s * z);
+            // The bar on the window's bottom; in a window taller than 4:3, lower only as far as
+            // keeps the backdrop's top on the window's.
+            let y = (ch - h).min(120.0 * s * z);
+            ui.begin_inset(Inset {
+                rect: Rect::new((cw - w) / 2.0, y, w, h),
+                zoom: z,
+            });
+        }
+        framed
+    }
+
     /// Before a book is built at layout scale `s`: with a framed look, the room around the frame,
     /// as its own root under the book's, for what a wide window shows beside the book.
     pub(super) fn office_backdrop(&self, ui: &mut Ui, s: f32) {
@@ -59,7 +89,13 @@ impl AppState {
 
     /// The office around a monitor (`backdrop`, 1792 x 1008 at layout scale `s`, centred on the
     /// window), with its smoke on the frame of the moment; `smoke_tick` plays it on.
-    pub(super) fn office_room(&self, ui: &mut Ui, backdrop: SpriteId, smoke: Option<Smoke>, s: f32) {
+    pub(super) fn office_room(
+        &self,
+        ui: &mut Ui,
+        backdrop: SpriteId,
+        smoke: Option<Smoke>,
+        s: f32,
+    ) {
         let room = ui.add_root(
             Kind::Image {
                 sprite: backdrop,
@@ -173,7 +209,18 @@ impl AppState {
                         node.kind = Kind::Image {
                             sprite: m.plate,
                             fit: Fit::Stretch,
-                        }
+                        };
+                        // The desk is the layout's width; the plate reaches past it.
+                        let l = node.layout;
+                        let k = l.w / 1024.0;
+                        let (px, py, pw, ph) = MONITOR_PLATE;
+                        node.layout = Layout {
+                            dx: l.dx + px * k,
+                            dy: l.dy + py * k,
+                            w: pw * k,
+                            h: ph * k,
+                            ..l
+                        };
                     }
                     // Overlay fills are solid at full alpha and, like the images they replace,
                     // leave the mouse to the hotspots over them.

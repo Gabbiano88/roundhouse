@@ -1036,9 +1036,13 @@ impl AppState {
                 _ => None,
             };
             let start = ui.node_count();
+            let view = self.begin_monitor_view(ui);
             self.build_company_book_art(ui, screen, page);
             if let Some(look) = self.office_look() {
                 self.restyle_office(ui, start, look);
+            }
+            if view {
+                ui.end_inset();
             }
             return;
         }
@@ -1050,9 +1054,13 @@ impl AppState {
                 _ => None,
             };
             let start = ui.node_count();
+            let view = self.begin_monitor_view(ui);
             self.build_player_book_art(ui, p, page);
             if let Some(look) = self.office_look() {
                 self.restyle_office(ui, start, look);
+            }
+            if view {
+                ui.end_inset();
             }
             return;
         }

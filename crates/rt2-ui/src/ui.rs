@@ -359,8 +359,9 @@ pub struct Ui {
     roots: Vec<NodeId>,
     /// The inset each root was added in, if any (parallel to `roots`).
     root_insets: Vec<Option<Inset>>,
-    /// The inset open now (`begin_inset`).
+    /// The inset open now (`begin_inset`), and the ones it was opened in.
     inset: Option<Inset>,
+    outer_insets: Vec<Option<Inset>>,
     /// Each node's zoom: 1 unless laid out in an inset.
     zooms: Vec<f32>,
     parents: Vec<Option<NodeId>>,
@@ -381,6 +382,7 @@ impl Ui {
             roots: Vec::new(),
             root_insets: Vec::new(),
             inset: None,
+            outer_insets: Vec::new(),
             zooms: Vec::new(),
             parents: Vec::new(),
             rects: Vec::new(),
@@ -417,15 +419,28 @@ impl Ui {
     }
 
     /// Builds the roots added from now on into `inset` (see [`Inset`]), until [`Ui::end_inset`].
+    /// Inside an open inset, `inset.rect` is on that inset's canvas: the two compose.
     pub fn begin_inset(&mut self, inset: Inset) {
-        self.inset = Some(Inset {
-            zoom: inset.zoom.max(0.01),
-            ..inset
-        });
+        let zoom = inset.zoom.max(0.01);
+        let inner = match self.inset {
+            Some(o) => Inset {
+                rect: Rect::new(
+                    o.rect.x + inset.rect.x * o.zoom,
+                    o.rect.y + inset.rect.y * o.zoom,
+                    inset.rect.w * o.zoom,
+                    inset.rect.h * o.zoom,
+                ),
+                zoom: zoom * o.zoom,
+            },
+            None => Inset { zoom, ..inset },
+        };
+        self.outer_insets.push(self.inset);
+        self.inset = Some(inner);
     }
 
+    /// Closes the inset opened last; the one it was opened in, if any, is open again.
     pub fn end_inset(&mut self) {
-        self.inset = None;
+        self.inset = self.outer_insets.pop().flatten();
     }
 
     /// The zoom a node was laid out at (1 outside insets): its line widths and text scale by it.
@@ -1123,6 +1138,36 @@ mod tests {
         ui.input(Input::MouseDown(MouseButton::Left));
         let ev = ui.input(Input::MouseUp(MouseButton::Left));
         assert_eq!(ev, vec![UiEvent::Activated(7)]);
+    }
+
+    #[test]
+    fn an_inset_inside_an_inset_lies_on_the_outer_ones_canvas() {
+        let mut ui = Ui::new(UiScale::from_percent(100));
+        ui.layout((1000, 800));
+        // The outer box shows a 1000 x 800 canvas at half size; the inner one is a box of that
+        // canvas, its own canvas shown at half size again.
+        ui.begin_inset(Inset {
+            rect: Rect::new(250.0, 400.0, 500.0, 400.0),
+            zoom: 0.5,
+        });
+        assert_eq!(ui.logical_size(), (1000.0, 800.0));
+        let outer = ui.add_root(Kind::Panel { fill: Fill::Panel }, Layout::fill());
+        ui.begin_inset(Inset {
+            rect: Rect::new(200.0, 100.0, 400.0, 300.0),
+            zoom: 0.5,
+        });
+        assert_eq!(ui.logical_size(), (800.0, 600.0));
+        let inner = ui.add_root(Kind::Panel { fill: Fill::Panel }, Layout::fill());
+        ui.end_inset();
+        assert_eq!(ui.logical_size(), (1000.0, 800.0));
+        let after = ui.add_root(Kind::Panel { fill: Fill::Panel }, Layout::fill());
+        ui.end_inset();
+        assert_eq!(ui.logical_size(), (1000.0, 800.0));
+        ui.layout((1000, 800));
+        assert_eq!(ui.rect(outer), Rect::new(250.0, 400.0, 500.0, 400.0));
+        assert_eq!(ui.rect(inner), Rect::new(350.0, 450.0, 200.0, 150.0));
+        assert_eq!(ui.rect(after), ui.rect(outer));
+        assert_eq!((ui.zoom(outer), ui.zoom(inner)), (0.5, 0.25));
     }
 
     #[test]

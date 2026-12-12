@@ -127,9 +127,6 @@ impl AppState {
             return build(self, ui);
         };
         let pc = look.frame == Frame::Desktop;
-        let (cw, ch) = ui.logical_size();
-        let s = (cw / 1024.0).min(ch / 768.0);
-        let (ox, oy) = ((cw - 1024.0 * s) / 2.0, (ch - 768.0 * s) / 2.0);
         // The whole window takes the mouse: nothing under the monitor can be clicked.
         ui.add_root(
             Kind::Panel {
@@ -137,19 +134,29 @@ impl AppState {
             },
             Layout::fill(),
         );
+        // The terminal is seen from a step back, the PC as it is.
+        let view = !pc && self.begin_monitor_view(ui);
+        let (cw, ch) = ui.logical_size();
+        let s = (cw / 1024.0).min(ch / 768.0);
+        let (ox, oy) = ((cw - 1024.0 * s) / 2.0, (ch - 768.0 * s) / 2.0);
         self.office_room(ui, art.backdrop, art.smoke, s);
         let (gx, gy, gw, gh) = art.glass;
         let bezel = ui.add_root(
             Kind::Panel { fill: Fill::None },
             Layout::at(Anchor::Center, 1024.0 * s, 768.0 * s),
         );
+        let (px, py, pw, ph) = if pc {
+            (0.0, 0.0, 1024.0, 728.0)
+        } else {
+            super::looks_ui::MONITOR_PLATE
+        };
         ui.add(
             bezel,
             Kind::Image {
                 sprite: art.plate,
                 fit: Fit::Stretch,
             },
-            Layout::at(Anchor::TopLeft, 1024.0 * s, 728.0 * s),
+            Layout::at(Anchor::TopLeft, pw * s, ph * s).offset(px * s, py * s),
         );
         // The player's company logo on the bezel's sticker, as on the company book (the book's
         // 92 x 67 logo at two thirds).
@@ -227,7 +234,13 @@ impl AppState {
         }
         ui.end_inset();
         if !pc {
-            restyle_screen(ui, start, look, rect.w * rect.h);
+            // The nodes' rectangles are on the window, the step back's zoom in them.
+            let z = if view {
+                super::looks_ui::MONITOR_VIEW
+            } else {
+                1.0
+            };
+            restyle_screen(ui, start, look, rect.w * rect.h * z * z);
         }
         // The glass over it all: scanlines, then its curve and shine.
         let over = ui.add_root(
@@ -254,6 +267,9 @@ impl AppState {
             },
             glass,
         );
+        if view {
+            ui.end_inset();
+        }
     }
 }
 
