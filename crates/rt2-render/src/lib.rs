@@ -8,6 +8,7 @@ pub mod camera;
 pub mod ground_map;
 pub mod live;
 pub mod mesh;
+pub mod overrides;
 pub mod renderer;
 pub mod scene;
 pub mod textures;

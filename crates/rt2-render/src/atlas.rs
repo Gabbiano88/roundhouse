@@ -84,7 +84,31 @@ pub struct Atlas {
 /// Bake and pack `images` (index-stable: `entries[i]` is for `images[i]`; images that do not fit
 /// or are empty get `None`).
 pub fn bake_atlas(images: &[RgbaImage]) -> Atlas {
-    let baked: Vec<RgbaImage> = images.iter().map(scale2x).collect();
+    bake_atlas_mixed(images, &[])
+}
+
+/// A sprite that is already at the resolution it goes into the atlas with (a high-resolution
+/// replacement, see [`crate::overrides`]): not enlarged, drawn over `rect` (native scale, relative
+/// to the anchor, as [`AtlasEntry::rect`]).
+#[derive(Debug, Clone)]
+pub struct Prebaked {
+    pub image: RgbaImage,
+    pub rect: [f32; 4],
+}
+
+/// As [`bake_atlas`], with `prebaked` sprites after the `images` (`entries[images.len() + j]` is
+/// for `prebaked[j]`).
+pub fn bake_atlas_mixed(images: &[RgbaImage], prebaked: &[Prebaked]) -> Atlas {
+    let baked: Vec<RgbaImage> = images
+        .iter()
+        .map(scale2x)
+        .chain(prebaked.iter().map(|p| p.image.clone()))
+        .collect();
+    let rects: Vec<[f32; 4]> = images
+        .iter()
+        .map(|i| [i.x as f32, i.y as f32, i.width as f32, i.height as f32])
+        .chain(prebaked.iter().map(|p| p.rect))
+        .collect();
 
     // Shelf packing, tallest first.
     let mut order: Vec<usize> = (0..baked.len()).collect();
@@ -136,12 +160,7 @@ pub fn bake_atlas(images: &[RgbaImage]) -> Atlas {
                 (px + img.width) as f32 / fw,
                 (py + img.height) as f32 / fh,
             ],
-            rect: [
-                images[i].x as f32,
-                images[i].y as f32,
-                images[i].width as f32,
-                images[i].height as f32,
-            ],
+            rect: rects[i],
         });
     }
 
