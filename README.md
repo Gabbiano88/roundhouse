@@ -1,178 +1,93 @@
 <div align="center">
 
-<img src="docs/assets/logo.svg" alt="RRT2 — steam locomotive at sunset" width="220">
+# Roundhouse
 
-# rrt2-decomp
+**A fork of [pedryvo/rrt2-decomp](https://github.com/pedryvo/rrt2-decomp), the Rust remake of _Railroad Tycoon II_,
+with two aims of its own: the original look kept exactly, and a new art set made from scratch.**
 
-**Reverse engineering and a modern Rust reimplementation of _Railroad Tycoon II_**
+_A roundhouse is where a railway keeps its engines, restores them and gives them a fresh coat of paint._
 
-[![Rust](https://img.shields.io/badge/rust-2024_edition-b7410e?logo=rust&logoColor=white)](https://www.rust-lang.org/)
-[![Status](https://img.shields.io/badge/status-beta-blue)](#-progress)
-[![Phase](https://img.shields.io/badge/phase-6_%E2%80%94_modernization_%26_polish-blue)](docs/PLAN.md)
-[![Platforms](https://img.shields.io/badge/platforms-Linux_%7C_Windows-lightgrey)](#-building)
+[![Upstream](https://img.shields.io/badge/upstream-pedryvo%2Frrt2--decomp-blue)](https://github.com/pedryvo/rrt2-decomp)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
-
-_The 1998 classic you know, from the same isometric viewpoint,<br>now native at 1080p, 4K and ultrawide._
-
-**English** · [Português](README.pt-BR.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [中文](README.zh-CN.md) · [Русский](README.ru.md)
 
 </div>
 
 ---
 
-## 🚂 About
+## About Roundhouse
 
-**rrt2-decomp** studies the original _Railroad Tycoon II Platinum_ executable (PopTop Software, 1998–2001) to understand every game rule, then rewrites the game from scratch in Rust. It keeps the gameplay and the 2D isometric ("fake 3D") view, and modernizes everything else:
+[rrt2-decomp](https://github.com/pedryvo/rrt2-decomp) is pedryvo's reverse engineering and reimplementation of
+_Railroad Tycoon II Platinum_ in Rust: the whole simulation (checked field by field against the original's saves),
+every screen, multiplayer, the editor, and packaging for Linux, Windows and macOS. All of that is their work, and
+this fork builds on it. Their README is the place for building, installing and the project's history:
+**[read it here](https://github.com/pedryvo/rrt2-decomp#readme)**.
 
-- 🖥️ **Any resolution**: 1080p, 1440p, 4K and ultrawide, with a scalable UI and HiDPI support. UI, text and terrain render natively at any resolution, and the original sprites go through a high-quality upscaling pass (xBRZ-class or offline AI models) cached on first run.
-- 🔍 **Continuous zoom**, smooth scrolling and camera rotation.
-- 🧮 **Faithful, deterministic simulation**: economy, cargo, cities, industries, stock market and AI, validated against the original game.
-- 🛠️ **Quality of life**: drag-to-build track with cost preview, undo, demand and profit overlays, a fleet manager, autosave and rebindable keys.
-- 🌎 **Mods and localization**: game data in human-readable files, plus a Brazilian Portuguese translation.
+Roundhouse adds two things the original project doesn't aim for:
 
-> [!IMPORTANT]
-> This project contains **no assets from the original game**. To play, you need a legitimate copy of _Railroad Tycoon II_ (for example the Platinum edition from [GOG](https://www.gog.com/game/railroad_tycoon_2_platinum)). The clone reads the data from your install, the same model used by [OpenRCT2](https://github.com/OpenRCT2/OpenRCT2) and [OpenTTD](https://github.com/OpenTTD/OpenTTD).
+1. **Original mode, exact.** The game drawn the way the 1998 original draws it, pixel for pixel, and checked
+   against screenshots of the real game, not only against its saves.
+2. **Our own art set.** New, high-resolution art, made by us and free to ship (not pixel art): trains modelled in
+   3D, menus whose look changes with the era your company lives in, and later the train cabs and the map itself.
 
-## 📊 Progress
+## How it differs from the original project
 
-| Area | Status | Details |
-|---|:---:|---|
-| Plan and architecture | ✅ | [`docs/PLAN.md`](docs/PLAN.md) |
-| **PK2** archives | ✅ | Layout, filename hash and archive precedence · [spec](docs/formats/pk2.md) |
-| **LNG** string tables | ✅ | 2807 strings and named tables · [spec](docs/formats/lng.md) |
-| Filenames inside PK2 | 🟡 | 328 names recovered from the EXE, out of 2898 hashes |
-| Sprites (LAD) and palettes | ✅ | Sprites decode with correct colours, 1990/1990 banks · [spec](docs/formats/lad.md) |
-| UI layouts (`.win`) and bitmap fonts | ✅ | All 46 window layouts parse; the 10 game fonts decode with metrics · [ui](docs/formats/ui.md) · [fonts](docs/formats/font.md) |
-| Audio (`.raw` music) | ✅ | Music with the original category/fade rules and all 123 sound effects (mono 16-bit 11025 Hz PCM) from the game data · [spec](docs/formats/sound.md) |
-| Maps and saves (`.MAP` `.MP2` `.GAM`) | 🟡 | Both format versions (0x233C, 0x2348): all 128 shipped files and saves written by the original parse to the last byte; terrain, date, seed, places, companies, rules decoded; stations and trains partial · [spec](docs/formats/map-gam.md) |
-| Simulation specs (trains, cargo, economy…) | 🟡 | Time/calendar/main loop, RNGs, cargo economy, train movement/breakdowns/costs, track/station construction and catchment, finance (share price, interest, dividends), town and industry growth, competitor AI, the world tick order and the scenario rule language, mostly verified bit-exact against the original · [time](docs/spec/time.md) · [rng](docs/spec/rng.md) · [cargo](docs/spec/cargo.md) · [trains](docs/spec/trains.md) · [track](docs/spec/terrain-track.md) · [finance](docs/spec/finance.md) · [growth](docs/spec/world-growth.md) · [AI](docs/spec/ai.md) · [world tick](docs/spec/world-tick.md) · [scenarios](docs/spec/scenarios.md) |
-| Differential test harness (Unicorn) | ✅ | Runs original functions in an emulator for bit-exact comparison · [docs](docs/oracle.md) |
-| Rendering engine (wgpu) | ✅ | Original maps with the game's exact terrain textures, rivers, roads, beaches, track, trees, towns, industries and stations, plus **moving trains and smoke** with smooth interpolation; sprites upscaled for high DPI; ~70 fps at 4K · `cargo run --release -p rt2-viewer -- <map>` |
-| Playable simulation | ✅ | `rt2-sim` world loop with trains, stations, economy, finance, town growth, scenario rules and the competitor AI: original saves advanced in the clone are **identical to the original** field by field in **all 131** scoreboard cases, from 1 day up to 2 years of play and including rare events (crashes, theft, liquidations, AI stock trading) (Tutorial, Example with trains, four .MP2 maps, and old-layout saves and maps converted on load); including fresh New Games of all 18 original campaign scenarios; and all 18 Second Century scenarios · [fidelity scoreboard](docs/fidelity-status.md) |
-| Game UI | ✅ | `rrt2` app: menus, campaign, HUD, construction panels, station/train buy & detail windows, full-screen lists, company/player books, stock market, and file/help dialogs rendered with the original `.win`/`.imb` artwork; all 84 original inventory screens implemented, crisp vector text with OFL fonts, UI scale 100–300% · [docs](docs/ui.md) |
-| Map and scenario editor | ✅ | Terrain, trees, territories, buildings, places, rivers and roads; PCX heightmap import, all 14 map options pages, goals and live rules editor; saves round-trip all shipped maps |
-| Multiplayer | ✅ | `rt2-net` and `rt2-game`: host-sequenced lockstep over TCP/IP or in memory, network rules in `rt2-sim`, monthly checksum with diff dump, host migration, join in progress, reconnect, full lobby (K1–K3, H3) and in-game chat with HUD ping/player indicators · [spec](docs/spec/multiplayer.md) · [protocol](docs/net-protocol.md) |
+| | pedryvo/rrt2-decomp | Roundhouse |
+|---|---|---|
+| **Aim** | The 1998 game, modernised: any resolution, smooth zoom, quality-of-life tools | The same game, plus an exact Original mode and a new art set to choose from |
+| **Art** | The original game's sprites, upscaled for big screens | Original mode: the original pixel art, drawn exactly as the original draws it. Our own art set: new high-resolution art, smooth and detailed rather than pixelated (see below) |
+| **How faithfulness is checked** | The simulation: the same save advanced in the original and in the remake, compared field by field | The same, plus the picture: the map and every screen compared with screenshots of the real game, frame by frame |
+| **Menus** | The original's screens, plus some modern panels of its own | The original's screen flow everywhere; in the new art set, the office screens change look with the game year |
+| **Main machine** | Linux | Apple Silicon Mac, with a Linux machine for rendering |
 
-<sub>✅ done · 🟡 partial · 🔍 under analysis · ⏳ planned</sub>
+## The new art set
 
-**Fidelity:** the clone and the original advance the same save and the results are diffed field by field. Current scoreboard: [`docs/fidelity-status.md`](docs/fidelity-status.md).
+This is not the original's pixel art, and it doesn't try to look like it. It is made at high resolution, with
+smooth edges and fine detail, so it stays sharp on 4K screens and when you zoom in. What it keeps from the original
+is the game itself: the same isometric view, and things the same size and in the same places.
 
-**Reverse engineering:** 2945 functions in the executable (1837 excluding linker thunks) · 1020 symbols in [`re/symbols.toml`](re/symbols.toml) · 1429 classified (48%), 1516 still unclassified · 617 functions specified (457 of them simulation), 304 verified bit-exact against the original ([`re/coverage.toml`](re/coverage.toml)). A simulation coverage percentage will be published once classification is complete.
+Our own designs only: nothing traced from the original's art, no original names or logos, and only fonts licensed
+for shipping. Every asset records where it came from.
 
-## 🧭 Roadmap
+- **Trains modelled in 3D** (Blender) and rendered at four times the original's size, with real detail: spoked
+  wheels, rods, domes, cab windows, weathering. Only their size and their place on the track follow the original's
+  sprites, so a train of our cars is spaced along the track just like the original's. Done so far: all 69 freight and passenger cars and a growing set of
+  steam engines and tenders; the rest of the steam fleet, then the diesels and electrics, are next.
+- **Office screens by era.** The company's books, stock market and reports change look as the years pass:
+  a quill ledger, printed forms, typewriter, manila folders, green-bar printout, a green-screen terminal, a beige
+  desktop PC and a modern dashboard. The terminal (1980s) and PC (1990s) looks are built, each in a painted office,
+  with a newspaper headline when your company moves to the next era.
+- **Train cabs.** The train screen shows a cab from the generation of the engine pulling it: one good, typical cab
+  for each of early, later and late steam, diesel, electric and high-speed, not a separate cab for every engine.
+  (Planned.)
+- **The map.** Terrain, trees, buildings and stations in the same style as the trains. (Planned, the biggest step.)
 
-```
-Phase 0  Foundation ........................ ✅
-Phase 1  File formats and extraction ....... ✅
-Phase 2  Per-subsystem decompilation ....... ✅
-Phase 3  Rendering engine .................. ✅
-Phase 4  Playable vertical slice ........... ✅
-Phase 5  Complete game ..................... ✅
-Phase 6  Modernization and polish .......... 🚧  ← we are here
-```
+Original mode stays available: you choose which art to play with.
 
-Phase details, risks and definitions of done are in [`docs/PLAN.md`](docs/PLAN.md) (Portuguese).
+## Roadmap
 
-## 🔧 Building
+1. **The new art set** (now): the trains, then the remaining office eras and the cabs, then the map.
+2. **Original mode, exact:** the map drawing (plants, ground shading, track, labels, company signs), then the
+   screens, batch by batch, each checked against frames of the real game.
+3. **Simulation checks:** run the remake on our own saves of the real game and compare the rules that don't depend
+   on chance (cargo pay, production, monthly costs, the year end). Fix only what disagrees.
 
-You need stable Rust (pinned by [`rust-toolchain.toml`](rust-toolchain.toml)). On Linux you also need `clang` and `mold`, which [`.cargo/config.toml`](.cargo/config.toml) uses as the linker.
+## Working with upstream
 
-```bash
-git clone https://github.com/pedryvo/rrt2-decomp.git
-cd rrt2-decomp
-cargo build --release
-```
+- `main` follows pedryvo's `main`. Our changes live on their own branches (`feat/…`, `fix/…`, `docs/…`), so
+  each can be offered upstream on its own.
+- Fixes found by checking against the real game (bond list, finance dialogs, money rounding, track corner pieces,
+  the train and player lists, and more) are kept as small branches for that reason.
 
-Tests that read the original game data run when `RT2_DIR` points at your install:
+## Playing
 
-```bash
-RT2_DIR=~/Games/railroad-tycoon-2 cargo nextest run
-```
+As with the original project, you need your own copy of _Railroad Tycoon II_: the remake reads the game's data
+from your install, and still does with the new art set (the rules, maps and scenarios come from it). Building and
+running are the same as upstream; see [their README](https://github.com/pedryvo/rrt2-decomp#readme).
 
-## 📦 Installing
+## Legal
 
-1. Download the archive for your system from the [Releases page](https://github.com/pedryvo/rrt2-decomp/releases) (Linux x86_64 `.tar.gz`, `.AppImage` or `.flatpak`; Windows x86_64 installer `-setup.exe` or portable `.zip`; macOS Apple Silicon or Intel `.dmg` with `RRT2.app`, or `.tar.gz`). The Windows installer needs no admin rights, adds a Start menu shortcut and an uninstaller, and can remember the game folder; the builds are not code-signed, so Windows SmartScreen and the macOS Gatekeeper warn on first launch (on macOS: right click → Open, or `xattr -dr com.apple.quarantine /Applications/RRT2.app`). The AppImage runs as is; the Flatpak sees none of your files and needs no setup: the folder chooser of the first-run screen grants it access to the game folder, see [docs/packaging.md](docs/packaging.md). Every push to `main` also produces development builds, found as artifacts of the "Release" workflow runs in the Actions tab.
-2. Unpack it anywhere (or run the Windows installer, or drag `RRT2.app` from the `.dmg` to Applications). The package holds only `rrt2` (fonts and translations are built in), the docs and the font licences. **It does not contain the original game**: you need your own copy of Railroad Tycoon II (GOG, Steam or CD install).
-3. First run: `rrt2` opens a setup screen that looks for your install (Steam, GOG, Lutris, Wine, the usual Windows folders) or lets you choose the folder, then click Play. The choice is remembered in `config.toml`, and Options > "Game folder..." opens the screen again. From a terminal you can set it instead:
+_Railroad Tycoon_ is a trademark of its respective owners. This is a non-profit fan project with no affiliation to
+PopTop Software, Take-Two Interactive or any rights holder. No original code or assets are distributed here.
 
-```bash
-./rrt2 set-path ~/Games/railroad-tycoon-2     # Windows: rrt2.exe set-path "C:\Games\Railroad Tycoon II"
-./rrt2
-```
-
-`rrt2 --version` prints the version and git commit. You can also pass `--game-dir <folder>` or set `RT2_DIR` instead of the setup screen or `set-path`.
-
-| | Linux | Windows | macOS |
-|---|---|---|---|
-| Settings and key bindings (`config.toml`) | `~/.config/rrt2` | `%APPDATA%\rrt2` | `~/Library/Application Support/rrt2` |
-| Saves | `~/.local/share/rrt2/saves` | `%APPDATA%\rrt2\saves` | `~/Library/Application Support/rrt2/saves` |
-
-`RRT2_CONFIG` and `RRT2_SAVES` override the two locations. The macOS and Windows builds come from CI and are untested by the author so far.
-
-## 🎮 Running the game
-
-```bash
-cargo run --release -p rt2-game -- set-path ~/Games/railroad-tycoon-2   # once
-cargo run --release -p rt2-game
-```
-
-You can start any scenario or campaign from scratch, found your company, lay track, build stations and their support buildings, buy trains and set their routes, buy industries, issue bonds, trade stocks, and follow the newspapers, finances and stock market while the simulation runs (see the screen inventory and remaining gaps in `docs/reference/screens.md`). Settings and key bindings live in `~/.config/rrt2/config.toml`; saves go to `~/.local/share/rrt2/saves`.
-
-## 🧰 Tools
-
-The workspace also includes inspection and extraction CLIs (`rt2-tools`):
-
-```bash
-# list a PK2 archive, naming the entries we know
-cargo run --bin rt2-extract -- ~/Games/railroad-tycoon-2/data/RT2.PK2 -n re/names/exe_filenames.txt
-
-# extract everything into a folder
-cargo run --bin rt2-extract -- ~/Games/railroad-tycoon-2/data/RT2.PK2 -n re/names/exe_filenames.txt -o assets-extracted/rt2
-
-# compute the hash of a filename
-python3 re/scripts/pk2_hash.py setup.imb
-```
-
-## 🗂️ Layout
-
-```
-crates/
-  rt2-formats/   pure parsers for the game's file formats (PK2, LNG, …)
-  rt2-sim/       deterministic simulation core (no I/O, no rendering)
-  rt2-net/       lockstep multiplayer: host-sequenced command batches over TCP or memory
-  rt2-render/    wgpu terrain renderer (mesh, isometric camera; no game logic)
-  rt2-viewer/    `rt2-viewer <map>`: window or `--screenshot` PNG
-  rt2-oracle/    differential-test harness (original EXE in Unicorn)
-  rt2-tools/     inspection and extraction CLIs
-docs/
-  PLAN.md        development plan
-  formats/       one spec per file format
-  spec/          one spec per game subsystem
-  reference/     rules extracted from the manual and strategy guide
-re/
-  symbols.toml   functions and globals identified in the executable (source of truth)
-  names/         recovered filenames
-  scripts/       reverse-engineering helper scripts
-```
-
-## 🔬 Methodology
-
-1. **Anchors**: strings, imports and data tables in the executable show where each subsystem lives.
-2. **Full classification, targeted decompilation**: every function is classified (library, platform, render, UI or simulation), and we work outward from the anchors one subsystem at a time. Library code (CRT, Miles, Smacker, DirectX) is set aside early, and every simulation function gets a spec.
-3. **Spec before code**: rules are written up in [`docs/spec/`](docs/spec/) with pseudocode, constants and the source address of each one. The Rust code is written from the specs, not from the assembly.
-4. **The executable is the reference, not the manual**: every simulation function is specified, with coverage tracked publicly. Formulas are proven equal by running the original functions in an x86 emulator against our Rust code, and whole-game behavior is checked by advancing the same save in the original (under Wine) and in the clone and diffing the results.
-
-The analysis uses [Ghidra](https://ghidra-sre.org/) through the **REA** MCP server. The work is split between specialized AI agents ([`.claude/agents/`](.claude/agents/)), each running the model best suited to its task.
-
-The project docs under `docs/` are written in Portuguese.
-
-## 🙏 Inspiration
-
-- [OpenRCT2](https://github.com/OpenRCT2/OpenRCT2), [OpenTTD](https://github.com/OpenTTD/OpenTTD) and [OpenMW](https://github.com/OpenMW/openmw): reimplementations that run on the original data
-- [n64decomp/sm64](https://github.com/n64decomp/sm64) and [zeldaret/oot](https://github.com/zeldaret/oot): models for documenting reverse-engineering work
-
-## ⚖️ Legal
-
-_Railroad Tycoon_ is a trademark of its respective owners. This is a non-profit fan project with no affiliation to PopTop Software, Take-Two Interactive or any rights holder. No original code or assets are distributed here. The repository holds only new code, documentation produced by reverse engineering for interoperability, and the filenames needed to read data from a legitimate copy.
-
-The rrt2-decomp source code is licensed under the [GNU General Public License v3.0 or later](LICENSE). The bundled fonts are under the SIL Open Font License (see `assets/fonts/`).
+The source code is licensed under the [GNU General Public License v3.0 or later](LICENSE), like the project it is
+forked from. The new art set is our own work; its licence will be stated with its first release.
