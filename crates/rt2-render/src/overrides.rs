@@ -12,8 +12,8 @@
 //! `x y w h` is where the image is drawn, relative to the vehicle's anchor at native scale (as
 //! [`crate::atlas::AtlasEntry::rect`]); the PNG (8-bit RGBA, straight alpha) can be at any
 //! resolution, typically 4x. The same frames serve every view rotation. Records the file does not
-//! name keep the game's own sprite. Nothing here is shipped: the folder is made locally (for
-//! example by `tools/art/train_export.py`).
+//! name keep the game's own sprite. The repository's `assets/vehicles/` is such a folder: Roundhouse's
+//! own vehicle art (CC BY-SA 4.0), used with `RT2_VEHICLE_ART=assets/vehicles`.
 
 use std::path::{Path, PathBuf};
 
