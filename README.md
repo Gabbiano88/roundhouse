@@ -49,6 +49,22 @@ All 69 freight and passenger cars:
 The art is on the [`feat/vehicle-art-set`](https://github.com/Gabbiano88/roundhouse/tree/feat/vehicle-art-set/assets/vehicles)
 branch, in `assets/vehicles/`, with the loader that draws it in the game.
 
+The company's office changes with the era. In the 1980s the books come up on a green-screen terminal at dusk:
+
+![The company's finances on a green-screen terminal in a painted 1980s office at dusk](docs/showcase/office_1980s.png)
+
+In the 1990s, on a beige desktop PC:
+
+![The same finances in a window on a beige 1990s PC, in a painted office by day](docs/showcase/office_1990s.png)
+
+And the newspaper marks the day the company moves to the next era:
+
+![The Junction Times: "Personal computers arrive at CSX", with a halftone photo of the new office](docs/showcase/office_news.png)
+
+The office looks are on the [`feat/era-themes`](https://github.com/Gabbiano88/roundhouse/tree/feat/era-themes/assets/looks)
+branch, in `assets/looks/`; `SOURCES.md` there says how each picture and sound was made, including the parts
+painted with AI image tools.
+
 ## How it differs from the original project
 
 | | pedryvo/rrt2-decomp | Roundhouse |
@@ -112,4 +128,5 @@ PopTop Software, Take-Two Interactive or any rights holder. No original code or 
 The source code is licensed under the [GNU General Public License v3.0 or later](LICENSE), like the project it is
 forked from. The new art set is our own work, licensed under
 [Creative Commons Attribution-ShareAlike 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (CC BY-SA 4.0):
-the vehicle art in `assets/vehicles/` and the pictures in `docs/showcase/`.
+the vehicle art in `assets/vehicles/`, the office looks in `assets/looks/` and the pictures in `docs/showcase/`
+(the fonts keep their own SIL Open Font License).
