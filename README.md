@@ -59,7 +59,7 @@ In the 1990s, on a beige desktop PC:
 
 And the newspaper marks the day the company moves to the next era:
 
-![The Junction Times: "Personal computers arrive at CSX", with a halftone photo of the new office](docs/showcase/office_news.png)
+![The Junction Times, January 1, 1990: "Personal computers arrive at Roundhouse Rail", with a halftone photo of the new office](docs/showcase/office_news.png)
 
 The office looks are on the [`feat/era-themes`](https://github.com/Gabbiano88/roundhouse/tree/feat/era-themes/assets/looks)
 branch, in `assets/looks/`; `SOURCES.md` there says how each picture and sound was made, including the parts
