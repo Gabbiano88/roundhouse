@@ -9,6 +9,7 @@ _A roundhouse is where a railway keeps its engines, restores them and gives them
 
 [![Upstream](https://img.shields.io/badge/upstream-pedryvo%2Frrt2--decomp-blue)](https://github.com/pedryvo/rrt2-decomp)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
+[![Art: CC BY-SA 4.0](https://img.shields.io/badge/art-CC%20BY--SA%204.0-lightgrey)](https://creativecommons.org/licenses/by-sa/4.0/)
 
 </div>
 
@@ -28,6 +29,25 @@ Roundhouse adds two things the original project doesn't aim for:
    against screenshots of the real game, not only against its saves.
 2. **Our own art set.** New, high-resolution art, made by us and free to ship (not pixel art): trains modelled in
    3D, menus whose look changes with the era your company lives in, and later the train cabs and the map itself.
+
+## A first look
+
+Our own trains, rendered from 3D models. A passenger train behind a 4-4-0, and a freight train behind a 2-8-0:
+
+![A 4-4-0 steam engine and tender pulling a mail car and three coaches](docs/showcase/train_passenger.png)
+
+![A 2-8-0 steam engine and tender pulling coal, log, tank, cattle, grain and auto-carrier cars](docs/showcase/train_freight.png)
+
+The steam engines done so far, early to late:
+
+![Seven steam engines, from a 4-4-0 with a red cab to two streamlined engines](docs/showcase/engines.png)
+
+All 69 freight and passenger cars:
+
+![All 69 freight and passenger cars](docs/showcase/cars.png)
+
+The art is on the [`feat/vehicle-art-set`](https://github.com/Gabbiano88/roundhouse/tree/feat/vehicle-art-set/assets/vehicles)
+branch, in `assets/vehicles/`, with the loader that draws it in the game.
 
 ## How it differs from the original project
 
@@ -90,4 +110,6 @@ _Railroad Tycoon_ is a trademark of its respective owners. This is a non-profit 
 PopTop Software, Take-Two Interactive or any rights holder. No original code or assets are distributed here.
 
 The source code is licensed under the [GNU General Public License v3.0 or later](LICENSE), like the project it is
-forked from. The new art set is our own work; its licence will be stated with its first release.
+forked from. The new art set is our own work, licensed under
+[Creative Commons Attribution-ShareAlike 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (CC BY-SA 4.0):
+the vehicle art in `assets/vehicles/` and the pictures in `docs/showcase/`.
