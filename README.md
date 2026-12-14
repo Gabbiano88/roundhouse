@@ -57,9 +57,12 @@ In the 1990s, on a beige desktop PC:
 
 ![The same finances in a window on a beige 1990s PC, in a painted office by day](docs/showcase/office_1990s.png)
 
-And the newspaper marks the day the company moves to the next era:
+And the newspaper marks the day the company moves to the next era, in 1980 and in 1990:
 
-![The Junction Times, January 1, 1990: "Personal computers arrive at Roundhouse Rail", with a halftone photo of the new office](docs/showcase/office_news.png)
+<p align="center">
+  <a href="docs/showcase/office_news_1980.png"><img src="docs/showcase/office_news_1980.png" width="48%" alt="The Junction Times, January 1, 1980: Roundhouse Rail puts terminals on its desks, with a halftone photo of a manager's new terminal"></a>
+  <a href="docs/showcase/office_news_1990.png"><img src="docs/showcase/office_news_1990.png" width="48%" alt="The Junction Times, January 1, 1990: Personal computers arrive at Roundhouse Rail, with a halftone photo of the new office"></a>
+</p>
 
 The office looks are on the [`feat/era-themes`](https://github.com/Gabbiano88/roundhouse/tree/feat/era-themes/assets/looks)
 branch, in `assets/looks/`; `SOURCES.md` there says how each picture and sound was made, including the parts
