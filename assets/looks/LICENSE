@@ -1,0 +1,19 @@
+Roundhouse office looks
+Copyright (c) 2026 the Roundhouse contributors
+
+Every file in this folder (assets/looks/ and its subfolders: the office pictures, button and tab art, the
+newspaper photos, the smoke and the key-click sounds) is licensed under the
+Creative Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0).
+
+To view the full text of the licence, visit:
+  https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+Summary (not a substitute for the licence): you may copy, redistribute, remix, transform and build upon
+these files for any purpose, even commercially, provided you
+  - give appropriate credit to "Roundhouse" (https://github.com/Gabbiano88/roundhouse), provide a link to
+    the licence, and indicate if changes were made; and
+  - distribute your contributions under the same licence as the original.
+
+How each file was made, including the parts made with AI tools, is in SOURCES.md. The fonts in
+assets/fonts/ keep their own licences (SIL Open Font License, beside each font). The source code of this
+repository is licensed under the GNU General Public License v3.0 or later (see LICENSE at the repository root).
