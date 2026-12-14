@@ -124,6 +124,8 @@ running are the same as upstream; see [their README](https://github.com/pedryvo/
 
 _Railroad Tycoon_ is a trademark of its respective owners. This is a non-profit fan project with no affiliation to
 PopTop Software, Take-Two Interactive or any rights holder. No original code or assets are distributed here.
+The two office pictures above are screenshots of the remake running on the original game's data, so they show a
+little of the original's interface (the toolbar at the bottom and the company logo).
 
 The source code is licensed under the [GNU General Public License v3.0 or later](LICENSE), like the project it is
 forked from. The new art set is our own work, licensed under
