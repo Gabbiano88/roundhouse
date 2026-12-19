@@ -25,7 +25,7 @@ each image is drawn relative to the vehicle's anchor, in the original's pixels:
 0 f000.png -25.425 -36.725 38.850 59.200
 ```
 
-So far: all 69 freight and passenger cars, 7 steam engines and 8 tenders. More are on the way.
+So far: all 69 freight and passenger cars, and 20 steam engines with their 20 tenders. More are on the way.
 
 ## Licence
 
