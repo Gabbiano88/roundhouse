@@ -38,9 +38,9 @@ Our own trains, rendered from 3D models. A passenger train behind a 4-4-0, and a
 
 ![A 2-8-0 steam engine and tender pulling coal, log, tank, cattle, grain and auto-carrier cars](docs/showcase/train_freight.png)
 
-The steam engines done so far, early to late:
+The 20 steam engines done so far, each with its tender, early to late:
 
-![Seven steam engines, from a 4-4-0 with a red cab to two streamlined engines](docs/showcase/engines.png)
+![Twenty steam engines coupled to their tenders, from a 4-4-0 with a red cab to a black streamlined engine](docs/showcase/engines.png)
 
 All 69 freight and passenger cars:
 
@@ -89,8 +89,9 @@ for shipping. Every asset records where it came from.
 
 - **Trains modelled in 3D** (Blender) and rendered at four times the original's size, with real detail: spoked
   wheels, rods, domes, cab windows, weathering. Only their size and their place on the track follow the original's
-  sprites, so a train of our cars is spaced along the track just like the original's. Done so far: all 69 freight and passenger cars and a growing set of
-  steam engines and tenders; the rest of the steam fleet, then the diesels and electrics, are next.
+  sprites, so a train of our cars is spaced along the track just like the original's. Done so far: all 69 freight
+  and passenger cars and 20 steam engines with their tenders; the rest of the steam fleet, then the diesels and
+  electrics, are next.
 - **Office screens by era.** The company's books, stock market and reports change look as the years pass:
   a quill ledger, printed forms, typewriter, manila folders, green-bar printout, a green-screen terminal, a beige
   desktop PC and a modern dashboard. The terminal (1980s) and PC (1990s) looks are built, each in a painted office,
