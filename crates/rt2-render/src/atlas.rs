@@ -10,6 +10,9 @@
 //!
 //! The GPU then samples it with a "sharp bilinear" filter (see `sprite.wgsl`): texels stay crisp
 //! but transitions between them are exactly one screen pixel wide at any scale.
+//!
+//! Replacement vehicle art ([`crate::overrides`]) is not baked: each vehicle's pictures are packed
+//! as they are into a sheet of their own ([`pack_frames`]).
 
 use crate::assets::RgbaImage;
 use crate::textures::{downsample, premultiply};
@@ -19,10 +22,10 @@ pub const BAKE_SCALE: usize = 2;
 /// Transparent border around each baked sprite, in baked texels (covers 2 mip levels).
 pub const GUTTER: usize = 4;
 pub const ATLAS_WIDTH: usize = 4096;
-pub const MAX_ATLAS_HEIGHT: usize = 8192;
+/// Largest side of a texture (wgpu's default limit).
+pub const MAX_SHEET_SIDE: usize = 8192;
 pub const ATLAS_MIPS: usize = 4;
 
-/// Scale2x (AdvMAME2x / EPX) on an RGBA image. All fully transparent pixels count as equal.
 /// Half the size, each pixel the premultiplied mean of a 2x2 block (a 1-pixel image stays).
 pub fn halve(src: &RgbaImage) -> RgbaImage {
     let (w, h) = (src.width.div_ceil(2).max(1), src.height.div_ceil(2).max(1));
@@ -61,6 +64,7 @@ pub fn halve(src: &RgbaImage) -> RgbaImage {
     }
 }
 
+/// Scale2x (AdvMAME2x / EPX) on an RGBA image. All fully transparent pixels count as equal.
 pub fn scale2x(src: &RgbaImage) -> RgbaImage {
     let (w, h) = (src.width, src.height);
     let px = |x: isize, y: isize| -> [u8; 4] {
@@ -122,79 +126,100 @@ pub struct Atlas {
 /// Bake and pack `images` (index-stable: `entries[i]` is for `images[i]`; images that do not fit
 /// or are empty get `None`).
 pub fn bake_atlas(images: &[RgbaImage]) -> Atlas {
-    bake_atlas_mixed(images, &[])
+    let baked: Vec<RgbaImage> = images.iter().map(scale2x).collect();
+    let rects: Vec<[f32; 4]> = images
+        .iter()
+        .map(|i| [i.x as f32, i.y as f32, i.width as f32, i.height as f32])
+        .collect();
+    let shelves = Shelves::pack(&baked, ATLAS_WIDTH, GUTTER);
+    compose(&baked, &rects, &shelves, ATLAS_MIPS)
 }
 
-/// A sprite that is already at the resolution it goes into the atlas with (a high-resolution
-/// replacement, see [`crate::overrides`]): not enlarged, drawn over `rect` (native scale, relative
-/// to the anchor, as [`AtlasEntry::rect`]).
+/// A sprite that is already at the resolution it is drawn from (a high-resolution replacement, see
+/// [`crate::overrides`]): not enlarged, drawn over `rect` (native scale, relative to the anchor, as
+/// [`AtlasEntry::rect`]).
 #[derive(Debug, Clone)]
 pub struct Prebaked {
     pub image: RgbaImage,
     pub rect: [f32; 4],
 }
 
-/// As [`bake_atlas`], with `prebaked` sprites after the `images` (`entries[images.len() + j]` is
-/// for `prebaked[j]`).
-///
-/// Replacement art that would crowd out the game's sprites is halved first (see `halve`).
-pub fn bake_atlas_mixed(images: &[RgbaImage], prebaked: &[Prebaked]) -> Atlas {
-    let game: Vec<RgbaImage> = images.iter().map(scale2x).collect();
-    // Replacement art comes at high resolution; when it would not fit beside the game's own
-    // sprites (a whole fleet of cars, every heading), it is halved until it does. Its rect is
-    // unchanged: the sprite shader does not care how many texels cover it.
-    let budget = ATLAS_WIDTH * MAX_ATLAS_HEIGHT * 7 / 10;
-    let area = |v: &mut dyn Iterator<Item = &RgbaImage>| -> usize {
-        v.map(|i| (i.width + 2 * GUTTER) * (i.height + 2 * GUTTER))
-            .sum()
-    };
-    let game_area = area(&mut game.iter());
-    let mut extra: Vec<RgbaImage> = prebaked.iter().map(|p| p.image.clone()).collect();
-    for _ in 0..3 {
-        if game_area + area(&mut extra.iter()) <= budget {
-            break;
-        }
-        extra = extra.iter().map(halve).collect();
-    }
-    let baked: Vec<RgbaImage> = game.into_iter().chain(extra).collect();
-    let rects: Vec<[f32; 4]> = images
-        .iter()
-        .map(|i| [i.x as f32, i.y as f32, i.width as f32, i.height as f32])
-        .chain(prebaked.iter().map(|p| p.rect))
-        .collect();
+/// Transparent border and mip levels of a vehicle's own sheet. Its pictures are typically 4x where
+/// the baked sprites are 2x: twice the border and a level more make both look alike far away.
+const SHEET_GUTTER: usize = 2 * GUTTER;
+const SHEET_MIPS: usize = ATLAS_MIPS + 1;
 
-    // Shelf packing, tallest first.
-    let mut order: Vec<usize> = (0..baked.len()).collect();
-    order.sort_by_key(|&i| (std::cmp::Reverse(baked[i].height), i));
-    let mut placed: Vec<Option<(usize, usize)>> = vec![None; baked.len()];
-    let (mut cx, mut cy, mut shelf_h) = (0usize, 0usize, 0usize);
-    for &i in &order {
-        let (w, h) = (baked[i].width + 2 * GUTTER, baked[i].height + 2 * GUTTER);
-        if w > ATLAS_WIDTH {
-            continue;
+/// Pack the replacement `frames` of one vehicle into a sheet of their own, at full resolution
+/// (`entries[i]` is for `frames[i]`). Only frames that no texture can hold are halved.
+pub fn pack_frames(frames: Vec<Prebaked>) -> Atlas {
+    let rects: Vec<[f32; 4]> = frames.iter().map(|f| f.rect).collect();
+    let mut images: Vec<RgbaImage> = frames.into_iter().map(|f| f.image).collect();
+    loop {
+        let boxes = || images.iter().map(|i| i.width + 2 * SHEET_GUTTER);
+        let (widest, row) = (boxes().max().unwrap_or(0), boxes().sum::<usize>());
+        // The width that wastes least, from one frame a shelf to all in a row.
+        let best = (widest..=row.min(MAX_SHEET_SIDE))
+            .step_by(1 << SHEET_MIPS)
+            .map(|width| Shelves::pack(&images, width, SHEET_GUTTER))
+            .filter(|s| s.placed.iter().all(Option::is_some))
+            .min_by_key(|s| s.width * s.height);
+        if let Some(shelves) = best {
+            return compose(&images, &rects, &shelves, SHEET_MIPS);
         }
-        if cx + w > ATLAS_WIDTH {
-            cx = 0;
-            cy += shelf_h;
-            shelf_h = 0;
-        }
-        if cy + h > MAX_ATLAS_HEIGHT {
-            continue;
-        }
-        placed[i] = Some((cx + GUTTER, cy + GUTTER));
-        cx += w;
-        shelf_h = shelf_h.max(h);
+        images = images.iter().map(halve).collect();
     }
-    let used_h = cy + shelf_h;
-    let height = used_h
-        .next_multiple_of(1 << ATLAS_MIPS)
-        .max(1 << ATLAS_MIPS);
-    let width = ATLAS_WIDTH;
+}
 
+/// Where a set of images goes in a sheet `width` wide: in shelves, tallest first.
+struct Shelves {
+    width: usize,
+    /// Height used, gutters included.
+    height: usize,
+    /// Top left corner of each image, gutter excluded (`None` = does not fit).
+    placed: Vec<Option<(usize, usize)>>,
+}
+
+impl Shelves {
+    fn pack(images: &[RgbaImage], width: usize, gutter: usize) -> Shelves {
+        let mut order: Vec<usize> = (0..images.len()).collect();
+        order.sort_by_key(|&i| (std::cmp::Reverse(images[i].height), i));
+        let mut placed: Vec<Option<(usize, usize)>> = vec![None; images.len()];
+        let (mut cx, mut cy, mut shelf_h) = (0usize, 0usize, 0usize);
+        for &i in &order {
+            let (w, h) = (images[i].width + 2 * gutter, images[i].height + 2 * gutter);
+            if w > width {
+                continue;
+            }
+            if cx + w > width {
+                cx = 0;
+                cy += shelf_h;
+                shelf_h = 0;
+            }
+            if cy + h > MAX_SHEET_SIDE {
+                continue;
+            }
+            placed[i] = Some((cx + gutter, cy + gutter));
+            cx += w;
+            shelf_h = shelf_h.max(h);
+        }
+        Shelves {
+            width,
+            height: cy + shelf_h,
+            placed,
+        }
+    }
+}
+
+/// Draw the placed `images` into one premultiplied sheet with `levels` mip levels.
+fn compose(images: &[RgbaImage], rects: &[[f32; 4]], shelves: &Shelves, levels: usize) -> Atlas {
+    let side = |n: usize| n.next_multiple_of(1 << levels).max(1 << levels);
+    let (width, height) = (side(shelves.width), side(shelves.height));
     let mut base = vec![0u8; width * height * 4];
-    let mut entries = vec![None; baked.len()];
-    for (i, img) in baked.iter().enumerate() {
-        let Some((px, py)) = placed[i] else { continue };
+    let mut entries = vec![None; images.len()];
+    for (i, img) in images.iter().enumerate() {
+        let Some((px, py)) = shelves.placed[i] else {
+            continue;
+        };
         if img.width == 0 {
             continue;
         }
@@ -219,7 +244,7 @@ pub fn bake_atlas_mixed(images: &[RgbaImage], prebaked: &[Prebaked]) -> Atlas {
 
     let mut mips = vec![base];
     let (mut mw, mut mh) = (width, height);
-    for _ in 1..ATLAS_MIPS {
+    for _ in 1..levels {
         let (next, nw, nh) = downsample(mips.last().unwrap(), mw, mh);
         mips.push(next);
         (mw, mh) = (nw, nh);
@@ -259,15 +284,7 @@ mod tests {
     fn halve_averages_blocks_by_coverage() {
         // A 3x2 image: a red pixel beside a transparent one averages to red at half alpha;
         // the odd last column stands alone.
-        let src = img(3, 2, |x, y| {
-            if x == 0 && y == 0 {
-                R
-            } else if x == 2 {
-                R
-            } else {
-                N
-            }
-        });
+        let src = img(3, 2, |x, y| if (x, y) == (0, 0) || x == 2 { R } else { N });
         let half = halve(&src);
         assert_eq!((half.width, half.height), (2, 1));
         assert_eq!(&half.rgba[0..4], &[255, 0, 0, 63]);
@@ -332,6 +349,11 @@ mod tests {
             .collect();
         let atlas = bake_atlas(&imgs);
         assert_eq!(atlas.mips.len(), ATLAS_MIPS);
+        check_layout(&atlas, GUTTER);
+    }
+
+    /// Every image is in the atlas, inside it and at least `gutter` away from the others.
+    fn check_layout(atlas: &Atlas, gutter: usize) {
         assert_eq!(atlas.mips[0].len(), atlas.width * atlas.height * 4);
         let mut rects = Vec::new();
         for e in &atlas.entries {
@@ -342,13 +364,53 @@ mod tests {
         }
         for (i, a) in rects.iter().enumerate() {
             for b in &rects[i + 1..] {
-                let apart = a.2 + GUTTER as f32 <= b.0
-                    || b.2 + GUTTER as f32 <= a.0
-                    || a.3 + GUTTER as f32 <= b.1
-                    || b.3 + GUTTER as f32 <= a.1;
+                let apart = a.2 + gutter as f32 <= b.0
+                    || b.2 + gutter as f32 <= a.0
+                    || a.3 + gutter as f32 <= b.1
+                    || b.3 + gutter as f32 <= a.1;
                 assert!(apart, "{a:?} overlaps {b:?}");
             }
         }
+    }
+
+    fn frame(w: usize, h: usize) -> Prebaked {
+        Prebaked {
+            image: img(w, h, |_, _| R),
+            rect: [-1.5, -2.5, w as f32 / 4.0, h as f32 / 4.0],
+        }
+    }
+
+    /// Texels an entry covers in its sheet.
+    fn covered(atlas: &Atlas, e: &AtlasEntry) -> (usize, usize) {
+        let (w, h) = (atlas.width as f32, atlas.height as f32);
+        let side = |a: f32, b: f32, n: f32| ((b - a) * n).round() as usize;
+        (side(e.uv[0], e.uv[2], w), side(e.uv[1], e.uv[3], h))
+    }
+
+    #[test]
+    fn a_vehicles_frames_keep_their_resolution_and_waste_little() {
+        // The eight headings of a long engine: end-on, side-on and the diagonals.
+        let sizes = [(90, 330), (560, 360), (740, 190), (570, 370)];
+        let frames: Vec<Prebaked> = (0..8)
+            .map(|i| frame(sizes[i % 4].0, sizes[i % 4].1))
+            .collect();
+        let atlas = pack_frames(frames.clone());
+        check_layout(&atlas, SHEET_GUTTER);
+        for (f, e) in frames.iter().zip(&atlas.entries) {
+            let e = e.expect("everything fits");
+            assert_eq!(covered(&atlas, &e), (f.image.width, f.image.height));
+            assert_eq!(e.rect, f.rect);
+        }
+        let used: usize = frames.iter().map(|f| f.image.width * f.image.height).sum();
+        assert!(atlas.width * atlas.height < used * 3 / 2);
+    }
+
+    #[test]
+    fn frames_no_texture_can_hold_are_halved() {
+        let atlas = pack_frames(vec![frame(MAX_SHEET_SIDE + 2, 8), frame(40, 8)]);
+        let of = |i: usize| covered(&atlas, &atlas.entries[i].expect("fits when halved"));
+        assert_eq!(of(0), (MAX_SHEET_SIDE / 2 + 1, 4));
+        assert_eq!(of(1), (20, 4));
     }
 
     #[test]

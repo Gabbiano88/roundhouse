@@ -14,6 +14,10 @@
 //! resolution, typically 4x. The same frames serve every view rotation. Records the file does not
 //! name keep the game's own sprite. The repository's `assets/vehicles/` is such a folder: Roundhouse's
 //! own vehicle art (CC BY-SA 4.0), used with `RT2_VEHICLE_ART=assets/vehicles`.
+//!
+//! The renderer reads a vehicle's frames when the first car of its kind is on the map and keeps
+//! them in a texture of their own, at full resolution: a game shows a few dozen kinds at a time,
+//! and all of them in the sprite atlas would leave each a quarter of its detail.
 
 use std::path::{Path, PathBuf};
 

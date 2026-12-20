@@ -8,7 +8,7 @@ use rt2_formats::map::{Map, Save};
 use rt2_formats::terrain::{GameRng, TerrainGrid, TileBytes, WATER_CLASS, tables};
 
 use crate::assets::{GameAssets, LoadedBank, NATURAL_SHADE, RgbaImage};
-use crate::atlas::{Atlas, Prebaked, bake_atlas_mixed};
+use crate::atlas::{Atlas, bake_atlas};
 use crate::ground_map::{cell_look, tile_hash, track_record};
 use crate::mesh::{TerrainMesh, TileLook, height_scale, surface_elevation};
 use crate::textures::{TRACK_DOUBLE_BASE, TerrainTextures};
@@ -322,12 +322,8 @@ impl SpritePlan {
         rotation: u8,
         height_scale: f32,
     ) -> RotationSprites {
-        // (bank, record) -> image index; replacement vehicle art (`RT2_VEHICLE_ART`) is counted
-        // from PREBAKED on and lands after `images` in the atlas.
-        const PREBAKED: usize = usize::MAX / 2;
-        let art_dir = crate::overrides::vehicle_art_dir();
+        // (bank, record) -> image index.
         let mut images: Vec<RgbaImage> = Vec::new();
-        let mut prebaked: Vec<Prebaked> = Vec::new();
         let mut lookup: Vec<Vec<Option<usize>>> = Vec::with_capacity(self.banks.len());
         for spec in &self.banks {
             let loaded = spec
@@ -351,30 +347,11 @@ impl SpritePlan {
                     }
                 }
             }
-            if spec.kind == BankKind::Vehicle
-                && let Some(dir) = &art_dir
-            {
-                for (record, pre) in crate::overrides::vehicle_frames(dir, &spec.stem) {
-                    if per_record.len() <= record {
-                        per_record.resize(record + 1, None);
-                    }
-                    per_record[record] = Some(PREBAKED + prebaked.len());
-                    prebaked.push(pre);
-                }
-            }
             lookup.push(per_record);
         }
         let shadow_index = images.len();
         images.push(shadow_image());
-        let atlas = bake_atlas_mixed(&images, &prebaked);
-        let n_images = images.len();
-        for recs in &mut lookup {
-            for i in recs.iter_mut().flatten() {
-                if *i >= PREBAKED {
-                    *i = n_images + (*i - PREBAKED);
-                }
-            }
-        }
+        let atlas = bake_atlas(&images);
         let mut instances = Vec::with_capacity(self.placements.len());
         let mut shadows = Vec::new();
         for p in &self.placements {

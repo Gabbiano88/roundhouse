@@ -1,17 +1,20 @@
 //! The wgpu side: a textured terrain pass, a sprite pass (trees, houses, industries, stations) and
 //! a headless helper for screenshots.
 
-use std::path::Path;
+use std::collections::HashMap;
+use std::ops::Range;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use glam::{Mat4, Vec2, Vec3};
 use wgpu::util::DeviceExt;
 
-use crate::atlas::{ATLAS_MIPS, Atlas, AtlasEntry};
+use crate::atlas::{Atlas, AtlasEntry, pack_frames};
 use crate::camera::Camera;
 use crate::live::LiveFrame;
 use crate::mesh::surface_elevation;
 use crate::mesh::{NATIVE_ZOOM, Vertex};
+use crate::overrides::{vehicle_art_dir, vehicle_frames};
 use crate::scene::{Instance, SMOKE_GROUPS, Scene};
 use crate::textures::{LayerStack, MIP_LEVELS, TEXTURE_SIZE};
 
@@ -71,6 +74,14 @@ struct RotationGpu {
     bank_records: Vec<Vec<Option<AtlasEntry>>>,
 }
 
+/// Replacement art of one vehicle on the GPU ([`crate::overrides`]): a texture of its own, the same
+/// for every view rotation.
+struct VehicleArt {
+    bind_group: wgpu::BindGroup,
+    /// Where each record (heading) is in it; `None` = the game's own sprite is drawn.
+    records: Vec<Option<AtlasEntry>>,
+}
+
 /// Painter's key of a ground point: larger = farther from the viewer.
 fn painter_key(fwd: Vec2, x: f32, z: f32) -> f32 {
     fwd.dot(Vec2::new(x, z))
@@ -91,6 +102,11 @@ pub struct Renderer {
     depth: wgpu::TextureView,
     size: (u32, u32),
     rotations: [Option<RotationGpu>; 4],
+    /// Folder with replacement vehicle art, when the player has one.
+    vehicle_art_dir: Option<PathBuf>,
+    /// Replacement art by vehicle type, loaded when the first such car is on the map (`None` = the
+    /// folder has none for it).
+    vehicle_art: HashMap<u8, Option<VehicleArt>>,
     water_frame: u32,
     anim: u32,
     /// Live layer: the car/smoke state of the previous and the latest simulation step.
@@ -100,12 +116,43 @@ pub struct Renderer {
     live_alpha: f32,
     live_buffer: wgpu::Buffer,
     live_capacity: usize,
-    live_scratch: Vec<(f32, Instance)>,
+    live_scratch: Vec<(f32, Option<u8>, Instance)>,
     live_instances: Vec<Instance>,
-    /// Index into the static instances before which each live instance is drawn.
-    live_split: Vec<u32>,
+    /// For each live instance, the index into the static instances before which it is drawn and
+    /// the vehicle type whose own art it shows (`None` = a sprite of the rotation's atlas).
+    live_split: Vec<(u32, Option<u8>)>,
     ghost_station: Option<GhostStation>,
     ghost_gpu: Option<GhostGpu>,
+}
+
+/// One draw of the sprite pass.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Run {
+    /// Static sprites (trees, buildings), from the rotation's atlas.
+    Static(Range<u32>),
+    /// Live sprites, from the art of a vehicle type or (`None`) the rotation's atlas.
+    Live(Range<u32>, Option<u8>),
+}
+
+/// The draws that show `count` static sprites (sorted far to near) with the live ones merged in:
+/// `live[i]` = the static index live sprite `i` goes before (ascending) and the art it uses.
+fn sprite_runs(count: u32, live: &[(u32, Option<u8>)]) -> Vec<Run> {
+    let mut runs = Vec::new();
+    let (mut s, mut i) = (0u32, 0usize);
+    while i < live.len() {
+        let (before, art) = live[i];
+        if before > s {
+            runs.push(Run::Static(s..before));
+            s = before;
+        }
+        let n = live[i..].iter().take_while(|l| **l == live[i]).count();
+        runs.push(Run::Live(i as u32..(i + n) as u32, art));
+        i += n;
+    }
+    if count > s {
+        runs.push(Run::Static(s..count));
+    }
+    runs
 }
 
 fn live_buffer(device: &wgpu::Device, capacity: usize) -> wgpu::Buffer {
@@ -204,7 +251,7 @@ fn upload_atlas(device: &wgpu::Device, queue: &wgpu::Queue, atlas: &Atlas) -> wg
             height: atlas.height as u32,
             depth_or_array_layers: 1,
         },
-        mip_level_count: ATLAS_MIPS as u32,
+        mip_level_count: atlas.mips.len() as u32,
         sample_count: 1,
         dimension: wgpu::TextureDimension::D2,
         format: wgpu::TextureFormat::Rgba8Unorm,
@@ -505,6 +552,8 @@ impl Renderer {
             depth: depth_view(device, size),
             size,
             rotations: [None, None, None, None],
+            vehicle_art_dir: vehicle_art_dir(),
+            vehicle_art: HashMap::new(),
             water_frame: 0,
             anim: 0,
             live_prev: LiveFrame::default(),
@@ -522,8 +571,15 @@ impl Renderer {
 
     /// Swaps in a rebuilt scene (static layers changed: buildings, track, stations). The decoded
     /// textures of the old scene are kept on the GPU; the mesh and sprite atlases are rebuilt
-    /// lazily.
+    /// lazily. Vehicle art stays too, for the kinds still on the map.
     pub fn replace_scene(&mut self, device: &wgpu::Device, scene: Arc<Scene>) {
+        if scene.vehicle_names == self.scene.vehicle_names {
+            let cars = &self.live_next.cars;
+            self.vehicle_art
+                .retain(|t, _| cars.iter().any(|c| c.vehicle == *t));
+        } else {
+            self.vehicle_art.clear();
+        }
         self.vertices = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("terrain vertices"),
             contents: bytemuck::cast_slice(&scene.mesh.vertices),
@@ -577,6 +633,61 @@ impl Renderer {
         self.anim = frame;
     }
 
+    /// Uploads an atlas and binds it for the sprite pass.
+    fn sprite_group(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        label: &str,
+        atlas: &Atlas,
+    ) -> wgpu::BindGroup {
+        let view = upload_atlas(device, queue, atlas);
+        device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some(label),
+            layout: &self.sprite_bind_layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(&view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::Sampler(&self.sprite_sampler),
+                },
+            ],
+        })
+    }
+
+    /// Loads the replacement art of every vehicle on the map that was not looked for yet.
+    fn ensure_vehicle_art(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
+        let Some(dir) = &self.vehicle_art_dir else {
+            return;
+        };
+        for c in &self.live_next.cars {
+            if self.vehicle_art.contains_key(&c.vehicle) {
+                continue;
+            }
+            let frames = self
+                .scene
+                .vehicle_names
+                .get(c.vehicle as usize)
+                .map_or_else(Vec::new, |stem| vehicle_frames(dir, stem));
+            let (at, frames): (Vec<usize>, Vec<_>) = frames.into_iter().unzip();
+            let art = at.iter().max().map(|last| {
+                let atlas = pack_frames(frames);
+                let mut records = vec![None; last + 1];
+                for (record, entry) in at.iter().zip(&atlas.entries) {
+                    records[*record] = *entry;
+                }
+                VehicleArt {
+                    bind_group: self.sprite_group(device, queue, "vehicle art", &atlas),
+                    records,
+                }
+            });
+            self.vehicle_art.insert(c.vehicle, art);
+        }
+    }
+
     /// Bake the sprite atlas of a view rotation and upload it (once per rotation).
     fn ensure_rotation(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, rotation: u8) {
         let r = (rotation % 4) as usize;
@@ -594,21 +705,7 @@ impl Renderer {
         let key = |i: &Instance| painter_key(fwd, i.pos[0], i.pos[2]);
         instances.sort_by(|a, b| key(b).total_cmp(&key(a)));
         let keys: Vec<f32> = instances.iter().map(key).collect();
-        let view = upload_atlas(device, queue, &sprites.atlas);
-        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("sprite atlas"),
-            layout: &self.sprite_bind_layout,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: wgpu::BindingResource::TextureView(&view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::Sampler(&self.sprite_sampler),
-                },
-            ],
-        });
+        let bind_group = self.sprite_group(device, queue, "sprite atlas", &sprites.atlas);
         let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("sprite instances"),
             contents: bytemuck::cast_slice(&instances),
@@ -663,20 +760,27 @@ impl Renderer {
                 continue;
             };
             let recs = &rot.bank_records[bank as usize];
+            let own: &[_] = match self.vehicle_art.get(&c.vehicle) {
+                Some(Some(art)) => &art.records,
+                _ => &[],
+            };
             // Screen direction clockwise from "up" (`sprite-catalog.md` section 8: record
             // `(d + 1) & 7` at rotation 0); each view quarter turn moves it two steps back.
             let dir8 = (c.dir as usize + 1 + 8 - 2 * r) & 7;
-            let rec = match recs.len() {
+            let rec = match recs.len().max(own.len()) {
                 0 => continue,
                 1..=7 => dir8 & 3,
                 _ => dir8,
             };
-            let Some(Some(e)) = recs.get(rec) else {
-                continue;
+            let (e, art) = match (own.get(rec), recs.get(rec)) {
+                (Some(Some(e)), _) => (e, Some(c.vehicle)),
+                (_, Some(Some(e))) => (e, None),
+                _ => continue,
             };
             let pos = [c.x, ground(c.x, c.y), c.y];
             scratch.push((
                 painter_key(fwd, c.x, c.y),
+                art,
                 Instance {
                     pos,
                     shade: 1.0,
@@ -698,6 +802,7 @@ impl Renderer {
                 scratch.push((
                     // Puffs rise above the cars of the same spot: drawn just after them.
                     painter_key(fwd, p.x, p.y) - 0.3,
+                    None,
                     Instance {
                         pos: [p.x, ground(p.x, p.y), p.y],
                         shade: -1.0,
@@ -708,9 +813,9 @@ impl Renderer {
             }
         }
         scratch.sort_by(|a, b| b.0.total_cmp(&a.0));
-        for (k, inst) in scratch.iter() {
-            self.live_split
-                .push(rot.keys.partition_point(|s| s > k) as u32);
+        for (k, art, inst) in scratch.iter() {
+            let before = rot.keys.partition_point(|s| s > k) as u32;
+            self.live_split.push((before, *art));
             self.live_instances.push(*inst);
         }
         if self.live_instances.len() > self.live_capacity {
@@ -740,6 +845,7 @@ impl Renderer {
             sprite_scale >= MIN_SPRITE_SCALE && (!self.scene.plan.placements.is_empty() || live);
         if draw_sprites {
             self.ensure_rotation(device, queue, camera.rotation);
+            self.ensure_vehicle_art(device, queue);
             self.build_live(device, queue, camera.rotation);
         }
         let draw_ghost =
@@ -792,32 +898,25 @@ impl Renderer {
             if draw_sprites && let Some(rot) = &self.rotations[(camera.rotation % 4) as usize] {
                 pass.set_pipeline(&self.sprite_pipeline);
                 pass.set_bind_group(0, &self.bind_group, &[]);
-                pass.set_bind_group(1, &rot.bind_group, &[]);
-                pass.set_vertex_buffer(0, rot.shadows.slice(..));
-                pass.draw(0..4, 0..rot.shadow_count);
-                // Static sprites (sorted far to near) with the live ones merged in by their
-                // painter's keys: one draw per run, vertex buffer swapped between them.
-                let mut s = 0u32;
-                let mut i = 0usize;
-                let n = self.live_instances.len();
-                while i < n {
-                    let ins = self.live_split[i];
-                    if ins > s {
-                        pass.set_vertex_buffer(0, rot.instances.slice(..));
-                        pass.draw(0..4, s..ins);
-                        s = ins;
-                    }
-                    let mut j = i + 1;
-                    while j < n && self.live_split[j] == ins {
-                        j += 1;
-                    }
-                    pass.set_vertex_buffer(0, self.live_buffer.slice(..));
-                    pass.draw(0..4, i as u32..j as u32);
-                    i = j;
+                if rot.shadow_count > 0 {
+                    pass.set_bind_group(1, &rot.bind_group, &[]);
+                    pass.set_vertex_buffer(0, rot.shadows.slice(..));
+                    pass.draw(0..4, 0..rot.shadow_count);
                 }
-                if rot.count > s {
-                    pass.set_vertex_buffer(0, rot.instances.slice(..));
-                    pass.draw(0..4, s..rot.count);
+                // Static sprites (sorted far to near) with the live ones merged in by their
+                // painter's keys: one draw per run, buffer and texture swapped between them.
+                for run in sprite_runs(rot.count, &self.live_split) {
+                    let (group, buffer, range) = match run {
+                        Run::Static(range) => (&rot.bind_group, &rot.instances, range),
+                        Run::Live(range, art) => {
+                            let art = art.and_then(|t| self.vehicle_art.get(&t)?.as_ref());
+                            let group = art.map_or(&rot.bind_group, |a| &a.bind_group);
+                            (group, &self.live_buffer, range)
+                        }
+                    };
+                    pass.set_bind_group(1, group, &[]);
+                    pass.set_vertex_buffer(0, buffer.slice(..));
+                    pass.draw(0..4, range);
                 }
             }
             if draw_ghost && let Some(g) = &self.ghost_gpu {
@@ -860,21 +959,7 @@ impl Renderer {
             let Some(entry) = atlas.entries.first().copied().flatten() else {
                 return false;
             };
-            let view = upload_atlas(device, queue, &atlas);
-            let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some("ghost station atlas"),
-                layout: &self.sprite_bind_layout,
-                entries: &[
-                    wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: wgpu::BindingResource::TextureView(&view),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 1,
-                        resource: wgpu::BindingResource::Sampler(&self.sprite_sampler),
-                    },
-                ],
-            });
+            let bind_group = self.sprite_group(device, queue, "ghost station atlas", &atlas);
             let buffer = device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("ghost station instance"),
                 size: std::mem::size_of::<Instance>() as u64,
@@ -929,6 +1014,16 @@ pub fn render_offscreen(
     camera: &Camera,
     size: (u32, u32),
 ) -> Result<Vec<u8>, RenderError> {
+    render_offscreen_with(scene, camera, size, |_| {})
+}
+
+/// [`render_offscreen`] with the renderer prepared by `setup` first (a live layer, for example).
+fn render_offscreen_with(
+    scene: Arc<Scene>,
+    camera: &Camera,
+    size: (u32, u32),
+    setup: impl FnOnce(&mut Renderer),
+) -> Result<Vec<u8>, RenderError> {
     let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
     let adapter = pollster::block_on(instance.request_adapter(&Default::default()))?;
     let (device, queue) = pollster::block_on(adapter.request_device(&device_descriptor()))?;
@@ -949,6 +1044,7 @@ pub fn render_offscreen(
     });
     let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
     let mut renderer = Renderer::new(&device, &queue, format, size, scene);
+    setup(&mut renderer);
     renderer.render(&device, &queue, &view, camera);
 
     let padded_row = (size.0 * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
@@ -1007,4 +1103,137 @@ pub fn write_png(path: &Path, size: (u32, u32), rgba: &[u8]) -> std::io::Result<
     writer.write_image_data(rgba)?;
     writer.finish()?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::assets::GameAssets;
+    use crate::live::CarSample;
+    use crate::scene::{BankKind, BankSpec, SceneOptions};
+    use rt2_formats::map::{Map, Tile};
+
+    #[test]
+    fn live_sprites_are_merged_into_the_static_ones() {
+        use Run::{Live, Static};
+        assert_eq!(sprite_runs(0, &[]), []);
+        assert_eq!(sprite_runs(5, &[]), [Static(0..5)]);
+        // An engine and its tender behind static sprite 2, smoke above them, a car in front of all.
+        let live = [
+            (2, Some(7)),
+            (2, Some(9)),
+            (2, None),
+            (2, None),
+            (5, Some(9)),
+        ];
+        assert_eq!(
+            sprite_runs(5, &live),
+            [
+                Static(0..2),
+                Live(0..1, Some(7)),
+                Live(1..2, Some(9)),
+                Live(2..4, None),
+                Static(2..5),
+                Live(4..5, Some(9)),
+            ]
+        );
+        assert_eq!(
+            sprite_runs(0, &[(0, Some(1)), (0, Some(1))]),
+            [Live(0..2, Some(1))]
+        );
+    }
+
+    /// A car on an empty map without any game file, drawn from art in a folder: every view
+    /// rotation shows the picture of its heading, at the art's own resolution.
+    #[test]
+    fn vehicle_art_is_drawn_at_full_resolution() {
+        const SIDE: usize = 64;
+        let dir = std::env::temp_dir().join(format!("rrt2-vehicle-art-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("test_")).unwrap();
+        let mut list = String::new();
+        for record in 0..8usize {
+            // 4x art of 16x16 native pixels: a checkerboard of 2x2 texels, blue telling the record.
+            let mut rgba = Vec::new();
+            for i in 0..SIDE * SIDE {
+                let on = (i / SIDE / 2 + i % SIDE / 2).is_multiple_of(2);
+                let c = if on { 255 } else { 0 };
+                rgba.extend([c, c, 20 + 30 * record as u8, 255]);
+            }
+            let size = (SIDE as u32, SIDE as u32);
+            write_png(&dir.join(format!("test_/f{record}.png")), size, &rgba).unwrap();
+            list += &format!("{record} f{record}.png -8 -8 16 16\n");
+        }
+        std::fs::write(dir.join("test_/frames.txt"), list).unwrap();
+
+        let tile = Tile {
+            var: 0,
+            ground: 0,
+            flags2: 0,
+            trees: 0,
+            struct_id: 0,
+            reserved5: 0,
+            flags6: 0,
+            track_id: 0,
+            reserved8: 0,
+            region: 0,
+        };
+        let map = Map {
+            version: 0x2348,
+            name: String::new(),
+            title: String::new(),
+            width: 4,
+            height: 4,
+            tiles: vec![tile; 16],
+            elevation: vec![0; 25],
+        };
+        let assets = Arc::new(GameAssets::from_archives(Vec::new()).unwrap());
+        let names = Arc::new(vec!["TEST_".to_string()]);
+        let mut scene = Scene::build_with(assets, &map, None, SceneOptions::default(), names);
+        scene.plan.banks.push(BankSpec {
+            kind: BankKind::Vehicle,
+            stem: "TEST_".into(),
+            shade: 0,
+        });
+        scene.plan.vehicle_banks = vec![Some(0)];
+        let scene = Arc::new(scene);
+        let car = CarSample {
+            slot: 0,
+            vehicle: 0,
+            x: 2.0,
+            y: 2.0,
+            dir: 0,
+        };
+
+        let (w, h) = (64usize, 64usize);
+        for rotation in 0..4u8 {
+            // Twice native scale: 32x32 screen pixels, one for each 2x2 square of the art.
+            let camera = Camera {
+                target: Vec2::new(car.x, car.y),
+                zoom: 2.0 * NATIVE_ZOOM,
+                rotation,
+            };
+            let drawn = render_offscreen_with(scene.clone(), &camera, (w as u32, h as u32), |r| {
+                r.vehicle_art_dir = Some(dir.clone());
+                r.reset_live(LiveFrame {
+                    cars: vec![car],
+                    smoke: Vec::new(),
+                });
+            });
+            let pixels = match drawn {
+                Ok(pixels) => pixels,
+                Err(RenderError::Adapter(e)) => {
+                    eprintln!("skipped, no GPU: {e}");
+                    break;
+                }
+                Err(e) => panic!("{e}"),
+            };
+            let record = (1 + 8 - 2 * rotation as usize) & 7;
+            for (x, y) in (0..32).flat_map(|y| (0..32).map(move |x| (x, y))) {
+                let p = &pixels[((y + h / 2 - 16) * w + x + w / 2 - 16) * 4..][..4];
+                let c = if (x + y) % 2 == 0 { 255 } else { 0 };
+                assert_eq!(p, [c, c, 20 + 30 * record as u8, 255], "{rotation} {x} {y}");
+            }
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

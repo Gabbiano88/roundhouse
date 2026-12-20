@@ -11,8 +11,6 @@ struct Uniforms {
 @group(1) @binding(0) var atlas: texture_2d<f32>;
 @group(1) @binding(1) var samp: sampler;
 
-// How much the atlas was enlarged at load (`atlas.rs` BAKE_SCALE).
-const BAKE: f32 = 2.0;
 // Pull sprites this far towards the camera (world units along the view ray) so a building does not
 // sink into the ground in front of its anchor.
 const DEPTH_BIAS: f32 = 1.5;
@@ -64,23 +62,33 @@ fn srgb_to_linear(c: vec3<f32>) -> vec3<f32> {
 @fragment
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let size = vec2<f32>(textureDimensions(atlas, 0));
-    let texel = in.uv * size;
-    // Screen pixels per baked texel.
-    let s = u.sprite_scale / BAKE;
-    // Mip level from the screen-space footprint (uniform control flow).
-    let footprint = max(length(dpdx(texel)), length(dpdy(texel)));
-    let lod = max(log2(max(footprint, 1e-4)), 0.0);
+    let dx = dpdx(in.uv);
+    let dy = dpdy(in.uv);
+    // Texels per screen pixel: the atlas is 2x (`atlas.rs` BAKE_SCALE), a vehicle's own art of any
+    // resolution.
+    let footprint = max(max(length(dx * size), length(dy * size)), 1e-4);
+    let s = 1.0 / footprint;
 
-    // Sharp bilinear: keep texels crisp and make the transition between two texels exactly one
-    // screen pixel wide, at any scale above 1:1. Below that plain trilinear minification.
-    var coord = in.uv;
+    var c: vec4<f32>;
     if s > 1.0 {
-        let t = texel - vec2<f32>(0.5);
+        // Sharp bilinear: keep texels crisp and make the transition between two texels exactly one
+        // screen pixel wide.
+        let t = in.uv * size - vec2<f32>(0.5);
         let i = floor(t);
         let f = clamp((t - i - vec2<f32>(0.5)) * s + vec2<f32>(0.5), vec2<f32>(0.0), vec2<f32>(1.0));
-        coord = (i + f + vec2<f32>(0.5)) / size;
+        c = textureSampleLevel(atlas, samp, (i + f + vec2<f32>(0.5)) / size, 0.0);
+    } else {
+        // Drawn smaller than it is: the mean of four samples spread over the screen pixel, from
+        // the mip level half as coarse as the pixel. One sample of the pixel's own level is softer.
+        let o = min(0.5 - 0.5 * s, 0.25);
+        let lod = max(log2(footprint) - 1.0, 0.0);
+        let p = (dx + dy) * o;
+        let q = (dx - dy) * o;
+        c = 0.25 * (textureSampleLevel(atlas, samp, in.uv + p, lod)
+            + textureSampleLevel(atlas, samp, in.uv - p, lod)
+            + textureSampleLevel(atlas, samp, in.uv + q, lod)
+            + textureSampleLevel(atlas, samp, in.uv - q, lod));
     }
-    let c = textureSampleLevel(atlas, samp, coord, lod);
     if c.a < 0.004 {
         discard;
     }

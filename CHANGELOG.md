@@ -4,6 +4,9 @@ Entry format: `- <Kind>: text`, where Kind is Feature, Improved, Change, Fix, Do
 
 ## Unreleased
 
+- Feature: replacement vehicle art from a local folder (`RT2_VEHICLE_ART`, format in `crates/rt2-render/src/overrides.rs`), in a texture of its own for each kind of vehicle on the map: it is drawn at its full resolution however many kinds there are, and the map opens and redraws about three times as fast as with all of it in the sprite atlas.
+- Improved: sprites drawn smaller than their 2x bake take four samples per screen pixel, so houses, trees and vehicles stay crisp at the zoom steps in between.
+
 ## v0.6.0 — 2026-11-19
 
 - Feature: automatic demand-matched car pre-fill when adding stops in `TrainEdit`, plus live YTD train profit (`+0xfd`), class/speed/cars in the main window's Trains tab, and an expand/collapse toggle (`mwexpand`) on the center box.
