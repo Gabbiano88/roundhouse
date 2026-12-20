@@ -39,7 +39,7 @@ Our own trains, rendered from 3D models. A passenger train behind a 4-4-0, and a
 ![A 2-8-0 steam engine and tender pulling coal, log, tank, cattle, grain and auto-carrier cars](docs/showcase/train_freight.png)
 
 The engines by era, each with its tender or second unit, in the order they come into the game. Every engine in the
-game is modelled; the last two, a high-speed power car and its coach, are still in review.
+game is modelled.
 
 ### Early steam, to 1847
 
@@ -63,7 +63,7 @@ game is modelled; the last two, a high-speed power car and its coach, are still 
 
 ### High-speed
 
-![Four high-speed trains from 1966 on, the last a maglev](docs/showcase/engines_fast.png)
+![Six high-speed trains from 1966 on, the last a maglev](docs/showcase/engines_fast.png)
 
 All 69 freight and passenger cars:
 
