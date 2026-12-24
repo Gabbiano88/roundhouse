@@ -28,7 +28,7 @@ Roundhouse adds two things the original project doesn't aim for:
 1. **Original mode, exact.** The game drawn the way the 1998 original draws it, pixel for pixel, and checked
    against screenshots of the real game, not only against its saves.
 2. **Our own art set.** New, high-resolution art, made by us and free to ship (not pixel art): trains modelled in
-   3D, menus whose look changes with the era your company lives in, and later the train cabs and the map itself.
+   3D, buildings and stations, and menus whose look changes with the era your company lives in.
 
 ## A first look
 
@@ -72,6 +72,29 @@ All 69 freight and passenger cars:
 The art is on the [`feat/vehicle-art-set`](https://github.com/Gabbiano88/roundhouse/tree/feat/vehicle-art-set/assets/vehicles)
 branch, in `assets/vehicles/`, with the loader that draws it in the game.
 
+### Buildings and stations
+
+The [building collection](https://github.com/Gabbiano88/roundhouse/tree/feat/vehicle-art-set/assets/buildings) now has **66 models and 13 variants**. Each has four views. The examples below show the range from a small depot to an airport terminal.
+
+<table>
+<tr>
+<td align="center"><img src="docs/showcase/depot_s5.png" alt="Depot with timber latticework" width="320"><br>Depot with timber latticework</td>
+<td align="center"><img src="docs/showcase/terminal_s0.png" alt="Large passenger terminal" width="320"><br>Large passenger terminal</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/showcase/house_26.png" alt="House with a shingled roof" width="320"><br>House with a shingled roof</td>
+<td align="center"><img src="docs/showcase/town_90_garden.png" alt="Townhouse with a roof garden" width="320"><br>Townhouse with a roof garden</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/showcase/mills_38.png" alt="Textile mill with rooftop tank" width="320"><br>Textile mill with rooftop tank</td>
+<td align="center"><img src="docs/showcase/airport_119.png" alt="Airport terminal" width="320"><br>Airport terminal</td>
+</tr>
+</table>
+
+The renders are available on the art branch. In-game building loading and animation playback are still in development.
+
+### Office screens
+
 The company's office changes with the era. In the 1980s the books come up on a green-screen terminal at dusk:
 
 ![The company's finances on a green-screen terminal in a painted 1980s office at dusk](docs/showcase/office_1980s.png)
@@ -112,9 +135,8 @@ for shipping. Every asset records where it came from.
 
 - **Trains modelled in 3D** (Blender) and rendered at four times the original's size, with real detail: spoked
   wheels, rods, domes, cab windows, weathering. Only their size and their place on the track follow the original's
-  sprites, so a train of our cars is spaced along the track just like the original's. Done so far: all 69 freight
-  and passenger cars and 20 steam engines with their tenders; the rest of the steam fleet, then the diesels and
-  electrics, are next.
+  sprites, so a train of our cars is spaced along the track just like the original's. The vehicle collection covers all 170 entries, including 69 freight
+  and passenger cars and 101 engines, tenders and second units.
 - **Office screens by era.** The company's books, stock market and reports change look as the years pass:
   a quill ledger, printed forms, typewriter, manila folders, green-bar printout, a green-screen terminal, a beige
   desktop PC and a modern dashboard. The terminal (1980s) and PC (1990s) looks are built, each in a painted office,
@@ -122,7 +144,8 @@ for shipping. Every asset records where it came from.
 - **Train cabs.** The train screen shows a cab from the generation of the engine pulling it: one good, typical cab
   for each of early, later and late steam, diesel, electric and high-speed, not a separate cab for every engine.
   (Planned.)
-- **The map.** Terrain, trees, buildings and stations in the same style as the trains. (Planned, the biggest step.)
+- **The map.** The first building collection includes five station styles, homes, shops, mills, ports
+  and an airport. More buildings, station directions, terrain and trees are planned.
 
 Original mode stays available: you choose which art to play with.
 
