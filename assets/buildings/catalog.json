@@ -1,0 +1,656 @@
+{
+  "airport_119": {
+    "path": "models/airport_119"
+  },
+  "airport_120": {
+    "path": "models/airport_120"
+  },
+  "airport_121": {
+    "path": "models/airport_121"
+  },
+  "commercial_100": {
+    "path": "models/commercial_100"
+  },
+  "commercial_101": {
+    "path": "models/commercial_101"
+  },
+  "commercial_102": {
+    "path": "models/commercial_102"
+  },
+  "commercial_103": {
+    "path": "models/commercial_103"
+  },
+  "commercial_104": {
+    "path": "models/commercial_104"
+  },
+  "commercial_105": {
+    "path": "models/commercial_105"
+  },
+  "commercial_98": {
+    "path": "models/commercial_98"
+  },
+  "commercial_98_bank": {
+    "path": "variants/commercial_98_bank",
+    "variant_of": "commercial_98",
+    "motion_details": [
+      "roof0_0.png",
+      "roof0_1.png",
+      "roof0_2.png",
+      "roof0_3.png",
+      "roof0_4.png",
+      "roof0_5.png",
+      "roof0_6.png",
+      "roof0_7.png",
+      "roof0_8.png",
+      "roof0_9.png",
+      "roof1_0.png",
+      "roof1_1.png",
+      "roof1_2.png",
+      "roof1_3.png",
+      "roof1_4.png",
+      "roof1_5.png",
+      "roof1_6.png",
+      "roof1_7.png",
+      "roof1_8.png",
+      "roof1_9.png",
+      "roof2_0.png",
+      "roof2_1.png",
+      "roof2_2.png",
+      "roof2_3.png",
+      "roof2_4.png",
+      "roof2_5.png",
+      "roof2_6.png",
+      "roof2_7.png",
+      "roof2_8.png",
+      "roof2_9.png",
+      "roof3_0.png",
+      "roof3_1.png",
+      "roof3_2.png",
+      "roof3_3.png",
+      "roof3_4.png",
+      "roof3_5.png",
+      "roof3_6.png",
+      "roof3_7.png",
+      "roof3_8.png",
+      "roof3_9.png"
+    ]
+  },
+  "commercial_98_single": {
+    "path": "variants/commercial_98_single",
+    "variant_of": "commercial_98",
+    "motion_details": [
+      "roof0_0.png",
+      "roof0_1.png",
+      "roof0_2.png",
+      "roof0_3.png",
+      "roof0_4.png",
+      "roof0_5.png",
+      "roof0_6.png",
+      "roof0_7.png",
+      "roof0_8.png",
+      "roof0_9.png",
+      "roof1_0.png",
+      "roof1_1.png",
+      "roof1_2.png",
+      "roof1_3.png",
+      "roof1_4.png",
+      "roof1_5.png",
+      "roof1_6.png",
+      "roof1_7.png",
+      "roof1_8.png",
+      "roof1_9.png",
+      "roof2_0.png",
+      "roof2_1.png",
+      "roof2_2.png",
+      "roof2_3.png",
+      "roof2_4.png",
+      "roof2_5.png",
+      "roof2_6.png",
+      "roof2_7.png",
+      "roof2_8.png",
+      "roof2_9.png",
+      "roof3_0.png",
+      "roof3_1.png",
+      "roof3_2.png",
+      "roof3_3.png",
+      "roof3_4.png",
+      "roof3_5.png",
+      "roof3_6.png",
+      "roof3_7.png",
+      "roof3_8.png",
+      "roof3_9.png"
+    ]
+  },
+  "commercial_98_twin": {
+    "path": "variants/commercial_98_twin",
+    "variant_of": "commercial_98",
+    "motion_details": [
+      "roof0_0.png",
+      "roof0_1.png",
+      "roof0_2.png",
+      "roof0_3.png",
+      "roof0_4.png",
+      "roof0_5.png",
+      "roof0_6.png",
+      "roof0_7.png",
+      "roof0_8.png",
+      "roof0_9.png",
+      "roof1_0.png",
+      "roof1_1.png",
+      "roof1_2.png",
+      "roof1_3.png",
+      "roof1_4.png",
+      "roof1_5.png",
+      "roof1_6.png",
+      "roof1_7.png",
+      "roof1_8.png",
+      "roof1_9.png",
+      "roof2_0.png",
+      "roof2_1.png",
+      "roof2_2.png",
+      "roof2_3.png",
+      "roof2_4.png",
+      "roof2_5.png",
+      "roof2_6.png",
+      "roof2_7.png",
+      "roof2_8.png",
+      "roof2_9.png",
+      "roof3_0.png",
+      "roof3_1.png",
+      "roof3_2.png",
+      "roof3_3.png",
+      "roof3_4.png",
+      "roof3_5.png",
+      "roof3_6.png",
+      "roof3_7.png",
+      "roof3_8.png",
+      "roof3_9.png"
+    ]
+  },
+  "commercial_98_vents": {
+    "path": "variants/commercial_98_vents",
+    "variant_of": "commercial_98"
+  },
+  "commercial_99": {
+    "path": "models/commercial_99"
+  },
+  "depot_s0": {
+    "path": "models/depot_s0"
+  },
+  "depot_s1": {
+    "path": "models/depot_s1"
+  },
+  "depot_s2": {
+    "path": "models/depot_s2"
+  },
+  "depot_s3": {
+    "path": "models/depot_s3"
+  },
+  "depot_s5": {
+    "path": "models/depot_s5"
+  },
+  "grain_33": {
+    "path": "models/grain_33"
+  },
+  "grain_34": {
+    "path": "models/grain_34"
+  },
+  "grain_35": {
+    "path": "models/grain_35"
+  },
+  "grain_36": {
+    "path": "models/grain_36"
+  },
+  "house_25": {
+    "path": "models/house_25"
+  },
+  "house_26": {
+    "path": "models/house_26"
+  },
+  "house_26_turbine": {
+    "path": "variants/house_26_turbine",
+    "variant_of": "house_26",
+    "from_year": 1970,
+    "motion_details": [
+      "roof0_0.png",
+      "roof0_1.png",
+      "roof0_2.png",
+      "roof0_3.png",
+      "roof0_4.png",
+      "roof0_5.png",
+      "roof0_6.png",
+      "roof0_7.png",
+      "roof0_8.png",
+      "roof0_9.png",
+      "roof1_0.png",
+      "roof1_1.png",
+      "roof1_2.png",
+      "roof1_3.png",
+      "roof1_4.png",
+      "roof1_5.png",
+      "roof1_6.png",
+      "roof1_7.png",
+      "roof1_8.png",
+      "roof1_9.png",
+      "roof2_0.png",
+      "roof2_1.png",
+      "roof2_2.png",
+      "roof2_3.png",
+      "roof2_4.png",
+      "roof2_5.png",
+      "roof2_6.png",
+      "roof2_7.png",
+      "roof2_8.png",
+      "roof2_9.png",
+      "roof3_0.png",
+      "roof3_1.png",
+      "roof3_2.png",
+      "roof3_3.png",
+      "roof3_4.png",
+      "roof3_5.png",
+      "roof3_6.png",
+      "roof3_7.png",
+      "roof3_8.png",
+      "roof3_9.png"
+    ]
+  },
+  "house_27": {
+    "path": "models/house_27"
+  },
+  "house_27_turbine": {
+    "path": "variants/house_27_turbine",
+    "variant_of": "house_27",
+    "from_year": 1970,
+    "motion_details": [
+      "roof0_0.png",
+      "roof0_1.png",
+      "roof0_2.png",
+      "roof0_3.png",
+      "roof0_4.png",
+      "roof0_5.png",
+      "roof0_6.png",
+      "roof0_7.png",
+      "roof0_8.png",
+      "roof0_9.png",
+      "roof1_0.png",
+      "roof1_1.png",
+      "roof1_2.png",
+      "roof1_3.png",
+      "roof1_4.png",
+      "roof1_5.png",
+      "roof1_6.png",
+      "roof1_7.png",
+      "roof1_8.png",
+      "roof1_9.png",
+      "roof2_0.png",
+      "roof2_1.png",
+      "roof2_2.png",
+      "roof2_3.png",
+      "roof2_4.png",
+      "roof2_5.png",
+      "roof2_6.png",
+      "roof2_7.png",
+      "roof2_8.png",
+      "roof2_9.png",
+      "roof3_0.png",
+      "roof3_1.png",
+      "roof3_2.png",
+      "roof3_3.png",
+      "roof3_4.png",
+      "roof3_5.png",
+      "roof3_6.png",
+      "roof3_7.png",
+      "roof3_8.png",
+      "roof3_9.png"
+    ]
+  },
+  "house_28": {
+    "path": "models/house_28"
+  },
+  "house_29": {
+    "path": "models/house_29"
+  },
+  "house_30": {
+    "path": "models/house_30"
+  },
+  "house_30_turbine": {
+    "path": "variants/house_30_turbine",
+    "variant_of": "house_30",
+    "from_year": 1970,
+    "motion_details": [
+      "roof0_0.png",
+      "roof0_1.png",
+      "roof0_2.png",
+      "roof0_3.png",
+      "roof0_4.png",
+      "roof0_5.png",
+      "roof0_6.png",
+      "roof0_7.png",
+      "roof0_8.png",
+      "roof0_9.png",
+      "roof1_0.png",
+      "roof1_1.png",
+      "roof1_2.png",
+      "roof1_3.png",
+      "roof1_4.png",
+      "roof1_5.png",
+      "roof1_6.png",
+      "roof1_7.png",
+      "roof1_8.png",
+      "roof1_9.png",
+      "roof2_0.png",
+      "roof2_1.png",
+      "roof2_2.png",
+      "roof2_3.png",
+      "roof2_4.png",
+      "roof2_5.png",
+      "roof2_6.png",
+      "roof2_7.png",
+      "roof2_8.png",
+      "roof2_9.png",
+      "roof3_0.png",
+      "roof3_1.png",
+      "roof3_2.png",
+      "roof3_3.png",
+      "roof3_4.png",
+      "roof3_5.png",
+      "roof3_6.png",
+      "roof3_7.png",
+      "roof3_8.png",
+      "roof3_9.png"
+    ]
+  },
+  "house_31": {
+    "path": "models/house_31"
+  },
+  "house_32": {
+    "path": "models/house_32"
+  },
+  "house_32_turbine": {
+    "path": "variants/house_32_turbine",
+    "variant_of": "house_32",
+    "from_year": 1970,
+    "motion_details": [
+      "roof0_0.png",
+      "roof0_1.png",
+      "roof0_2.png",
+      "roof0_3.png",
+      "roof0_4.png",
+      "roof0_5.png",
+      "roof0_6.png",
+      "roof0_7.png",
+      "roof0_8.png",
+      "roof0_9.png",
+      "roof1_0.png",
+      "roof1_1.png",
+      "roof1_2.png",
+      "roof1_3.png",
+      "roof1_4.png",
+      "roof1_5.png",
+      "roof1_6.png",
+      "roof1_7.png",
+      "roof1_8.png",
+      "roof1_9.png",
+      "roof2_0.png",
+      "roof2_1.png",
+      "roof2_2.png",
+      "roof2_3.png",
+      "roof2_4.png",
+      "roof2_5.png",
+      "roof2_6.png",
+      "roof2_7.png",
+      "roof2_8.png",
+      "roof2_9.png",
+      "roof3_0.png",
+      "roof3_1.png",
+      "roof3_2.png",
+      "roof3_3.png",
+      "roof3_4.png",
+      "roof3_5.png",
+      "roof3_6.png",
+      "roof3_7.png",
+      "roof3_8.png",
+      "roof3_9.png"
+    ]
+  },
+  "industry_114": {
+    "path": "models/industry_114"
+  },
+  "industry_115": {
+    "path": "models/industry_115"
+  },
+  "industry_116": {
+    "path": "models/industry_116"
+  },
+  "industry_117": {
+    "path": "models/industry_117"
+  },
+  "industry_118": {
+    "path": "models/industry_118"
+  },
+  "medium_s0": {
+    "path": "models/medium_s0"
+  },
+  "medium_s1": {
+    "path": "models/medium_s1"
+  },
+  "medium_s2": {
+    "path": "models/medium_s2"
+  },
+  "medium_s3": {
+    "path": "models/medium_s3"
+  },
+  "medium_s5": {
+    "path": "models/medium_s5"
+  },
+  "mills_37": {
+    "path": "models/mills_37"
+  },
+  "mills_38": {
+    "path": "models/mills_38"
+  },
+  "mills_40": {
+    "path": "models/mills_40"
+  },
+  "port_84": {
+    "path": "models/port_84"
+  },
+  "port_85": {
+    "path": "models/port_85"
+  },
+  "port_86": {
+    "path": "models/port_86"
+  },
+  "port_87": {
+    "path": "models/port_87"
+  },
+  "retail_106": {
+    "path": "models/retail_106"
+  },
+  "retail_107": {
+    "path": "models/retail_107"
+  },
+  "retail_108": {
+    "path": "models/retail_108"
+  },
+  "retail_109": {
+    "path": "models/retail_109"
+  },
+  "retail_110": {
+    "path": "models/retail_110"
+  },
+  "retail_111": {
+    "path": "models/retail_111"
+  },
+  "retail_112": {
+    "path": "models/retail_112"
+  },
+  "retail_113": {
+    "path": "models/retail_113"
+  },
+  "terminal_s0": {
+    "path": "models/terminal_s0"
+  },
+  "terminal_s1": {
+    "path": "models/terminal_s1"
+  },
+  "terminal_s2": {
+    "path": "models/terminal_s2"
+  },
+  "terminal_s3": {
+    "path": "models/terminal_s3"
+  },
+  "terminal_s5": {
+    "path": "models/terminal_s5"
+  },
+  "town_90": {
+    "path": "models/town_90"
+  },
+  "town_90_escape": {
+    "path": "variants/town_90_escape",
+    "variant_of": "town_90"
+  },
+  "town_90_garden": {
+    "path": "variants/town_90_garden",
+    "variant_of": "town_90"
+  },
+  "town_90_roof_ac": {
+    "path": "variants/town_90_roof_ac",
+    "variant_of": "town_90",
+    "motion_details": [
+      "roof0_0.png",
+      "roof0_1.png",
+      "roof0_2.png",
+      "roof0_3.png",
+      "roof0_4.png",
+      "roof0_5.png",
+      "roof0_6.png",
+      "roof0_7.png",
+      "roof0_8.png",
+      "roof0_9.png",
+      "roof1_0.png",
+      "roof1_1.png",
+      "roof1_2.png",
+      "roof1_3.png",
+      "roof1_4.png",
+      "roof1_5.png",
+      "roof1_6.png",
+      "roof1_7.png",
+      "roof1_8.png",
+      "roof1_9.png",
+      "roof2_0.png",
+      "roof2_1.png",
+      "roof2_2.png",
+      "roof2_3.png",
+      "roof2_4.png",
+      "roof2_5.png",
+      "roof2_6.png",
+      "roof2_7.png",
+      "roof2_8.png",
+      "roof2_9.png",
+      "roof3_0.png",
+      "roof3_1.png",
+      "roof3_2.png",
+      "roof3_3.png",
+      "roof3_4.png",
+      "roof3_5.png",
+      "roof3_6.png",
+      "roof3_7.png",
+      "roof3_8.png",
+      "roof3_9.png"
+    ]
+  },
+  "town_90_tank": {
+    "path": "variants/town_90_tank",
+    "variant_of": "town_90"
+  },
+  "town_90_window_ac": {
+    "path": "variants/town_90_window_ac",
+    "variant_of": "town_90",
+    "motion_details": [
+      "fan1_0_0.png",
+      "fan1_0_1.png",
+      "fan1_0_2.png",
+      "fan1_0_3.png",
+      "fan1_0_4.png",
+      "fan1_0_5.png",
+      "fan1_0_6.png",
+      "fan1_0_7.png",
+      "fan1_0_8.png",
+      "fan1_0_9.png",
+      "fan1_3_0.png",
+      "fan1_3_1.png",
+      "fan1_3_2.png",
+      "fan1_3_3.png",
+      "fan1_3_4.png",
+      "fan1_3_5.png",
+      "fan1_3_6.png",
+      "fan1_3_7.png",
+      "fan1_3_8.png",
+      "fan1_3_9.png",
+      "fan2_0_0.png",
+      "fan2_0_1.png",
+      "fan2_0_2.png",
+      "fan2_0_3.png",
+      "fan2_0_4.png",
+      "fan2_0_5.png",
+      "fan2_0_6.png",
+      "fan2_0_7.png",
+      "fan2_0_8.png",
+      "fan2_0_9.png",
+      "fan2_3_0.png",
+      "fan2_3_1.png",
+      "fan2_3_2.png",
+      "fan2_3_3.png",
+      "fan2_3_4.png",
+      "fan2_3_5.png",
+      "fan2_3_6.png",
+      "fan2_3_7.png",
+      "fan2_3_8.png",
+      "fan2_3_9.png",
+      "roof0_0.png",
+      "roof0_1.png",
+      "roof0_2.png",
+      "roof0_3.png",
+      "roof0_4.png",
+      "roof0_5.png",
+      "roof0_6.png",
+      "roof0_7.png",
+      "roof0_8.png",
+      "roof0_9.png",
+      "roof1_0.png",
+      "roof2_0.png",
+      "roof3_0.png",
+      "roof3_1.png",
+      "roof3_2.png",
+      "roof3_3.png",
+      "roof3_4.png",
+      "roof3_5.png",
+      "roof3_6.png",
+      "roof3_7.png",
+      "roof3_8.png",
+      "roof3_9.png"
+    ]
+  },
+  "town_91": {
+    "path": "models/town_91"
+  },
+  "town_92": {
+    "path": "models/town_92"
+  },
+  "town_93": {
+    "path": "models/town_93"
+  },
+  "town_94": {
+    "path": "models/town_94"
+  },
+  "town_95": {
+    "path": "models/town_95"
+  },
+  "town_96": {
+    "path": "models/town_96"
+  },
+  "town_97": {
+    "path": "models/town_97"
+  }
+}
